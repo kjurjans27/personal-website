@@ -138,58 +138,154 @@ def ten(images):
 
 
 def seams(im):
-    """Where two colours meet on the left and right edges, and the angle that meeting line has inside the painting."""
-    W = 420
-    H = max(60, round(W * im.height / im.width))
-    a = np.asarray(im.resize((W, H), Image.LANCZOS).filter(ImageFilter.MedianFilter(5)).filter(ImageFilter.GaussianBlur(1.2)), float)
-    lab = to_lab(a.reshape(-1, 3)).reshape(H, W, 3)
+    """Places on the left and right edges where two solid blocks of colour meet (never a pattern).
+    Each is [height of the join, angle it has inside the painting, side the line's colour is on, that colour, grade, contrast].
+    Grade 1: two solid blocks. 2: a solid block beside something calm. 3: smaller blocks, for paintings that are mostly pattern."""
+    W = 640
+    H = max(80, round(W * im.height / im.width))
+    small = im.resize((W, H), Image.LANCZOS)
+    fine = to_lab(np.asarray(small.filter(ImageFilter.GaussianBlur(.8)), float).reshape(-1, 3)).reshape(H, W, 3)
+    soft = to_lab(np.asarray(small.filter(ImageFilter.MedianFilter(5)).filter(ImageFilter.GaussianBlur(1)), float).reshape(-1, 3)).reshape(H, W, 3)
+    rgb = np.asarray(small, float)
+    unit = min(W, H) / 100
+    gapof = lambda a, b: np.linalg.norm((a - b) * np.array([.75, 1, 1]), axis=-1)
+
+    def beside(M, y, m, way, near, deep, wide):
+        """Pixels in a band beside the join, tilted to follow its slant so it never catches the other colour."""
+        x = np.arange(int(wide))
+        o = np.arange(int(near), int(deep) + 1) * way
+        yy = np.rint(y + m * x[None] + o[:, None] * max(1, (1 + m * m) ** .5)).astype(int)
+        xx = np.broadcast_to(x[None], yy.shape)
+        ok = (yy >= 0) & (yy < H)
+        return M[yy[ok], xx[ok]], yy[ok], xx[ok]
+
+    def block(L, A, y, m, way, loose=False):
+        """The solid area just above (-1) or below (+1) a point near the edge, or None if it is patterned or tiny."""
+        near, py, px = beside(L, y, m, way, 2, (2 if loose else 3) * unit, 3.4 * unit)
+        if len(near) < 4 * unit ** 2:
+            return None
+        mid = np.median(near, 0)
+        if np.percentile(gapof(near, mid), 85) > (17 if loose else 13):
+            return None
+        # grow it into the painting and see whether it is a real block of colour
+        alike = gapof(soft_, mid) < 17
+        seed = np.zeros_like(alike)
+        seed[py, px] = True
+        seed &= alike
+        box = (slice(max(0, int(y - 34 * unit)), int(y + 34 * unit)), slice(0, int(34 * unit)))
+        grown, room = seed[box], alike[box]
+        for _ in range(400):
+            g = grown.copy()
+            g[1:] |= grown[:-1]; g[:-1] |= grown[1:]; g[:, 1:] |= grown[:, :-1]; g[:, :-1] |= grown[:, 1:]
+            g &= room
+            if g.sum() == grown.sum():
+                break
+            grown = g
+        area = grown.sum() / unit ** 2
+        edge = grown[:, :max(2, int(unit))].any(1).sum() / unit
+        # solid means few holes: compare the area with the same area after closing small gaps
+        pad = int(1.6 * unit)
+        c = np.cumsum(np.cumsum(np.pad(grown.astype(float), ((1, 0), (1, 0))), 0), 1)
+        h, w = grown.shape
+        yy, xx = np.mgrid[0:h, 0:w]
+        y0, y1, x0, x1 = np.clip(yy - pad, 0, h), np.clip(yy + pad + 1, 0, h), np.clip(xx - pad, 0, w), np.clip(xx + pad + 1, 0, w)
+        full = (c[y1, x1] - c[y0, x1] - c[y1, x0] + c[y0, x0]) / ((y1 - y0) * (x1 - x0))
+        solid = full[grown].mean() if grown.any() else 0
+        if area < (14 if loose else 55) or edge < (2.6 if loose else 4.5) or solid < (.5 if loose else .62):
+            return None
+        p = beside(A, y, m, way, 2, 2.6 * unit, 2 * unit)[0]
+        col = p[np.abs(p - np.median(p, 0)).sum(1).argmin()]
+        return {"lab": mid, "rgb": col, "area": area, "solid": solid}
+
+    def calm(L, y, m, way):
+        """Whether the paint is one plain colour just beside the join, whatever happens further away."""
+        p = beside(L, y, m, way, 2, 1.5 * unit, 3 * unit)[0]
+        if len(p) < 8:
+            return None
+        mid = np.median(p, 0)
+        return {"lab": mid} if np.percentile(gapof(p, mid), 85) < 16 else None
+
     out = []
     for flip in (False, True):
-        L, A = (lab[:, ::-1], a[:, ::-1]) if flip else (lab, a)
-        rows = L[:, 1:5].mean(1)
-        runs = [[k, k + 1, rows[k].copy()] for k in range(H)]
-        while len(runs) > 3:
-            cost = [np.linalg.norm(p[2] - q[2]) * ((p[1] - p[0]) * (q[1] - q[0]) / (q[1] - p[0])) ** .5 for p, q in zip(runs, runs[1:])]
-            k = int(np.argmin(cost))
-            if cost[k] > 48:
-                break
-            p, q = runs[k], runs.pop(k + 1)
-            n, m = p[1] - p[0], q[1] - q[0]
-            runs[k] = [p[0], q[1], (p[2] * n + q[2] * m) / (n + m)]
+        L, soft_, A = [m[:, ::-1] if flip else m for m in (fine, soft, rgb)]
         side = []
-        for p, q in zip(runs, runs[1:]):
-            y0, r = p[1], 11
-            if y0 - r < 2 or y0 + r > H - 2 or np.linalg.norm(p[2] - q[2]) < 17:
+        # every height where the colour changes sharply right at the edge
+        strip = np.median(L[:, 1:6], 1)
+        k = max(3, int(1.1 * unit))
+        jump = np.zeros(H)
+        for y in range(k + 1, H - k - 1):
+            jump[y] = gapof(np.median(strip[y - k:y], 0), np.median(strip[y + 1:y + k + 1], 0))
+        for y in np.argsort(-jump):
+            if jump[y] < 22:
+                break
+            if any(abs(y - t[5]) < 2.4 * unit for t in side):
                 continue
-            up, dn = np.median(L[max(p[0], y0 - 12):y0 - 1, 1:6].reshape(-1, 3), 0), np.median(L[y0 + 1:min(q[1], y0 + 12), 1:6].reshape(-1, 3), 0)
-            # follow the meeting line inwards, column by column
-            xs, ys, y, slope = [], [], float(y0), 0.0
-            for x in range(1, 34):
-                c = int(round(y + slope))
-                lo, hi = max(1, c - r), min(H - 1, c + r)
-                if hi - lo < 8:
+            # follow the join inwards column by column, starting from its exact height at the edge
+            above, below = np.median(strip[y - k:y], 0), np.median(strip[y + 1:y + k + 1], 0)
+            xs, ys, at = [], [], float(y)
+            for x in range(0, int(7 * unit)):
+                r = 5 if x else k
+                lo, hi = max(1, int(round(at)) - r), min(H - 1, int(round(at)) + r + 1)
+                if hi - lo < 4:
                     break
-                d = np.linalg.norm(L[lo:hi, x] - up, axis=1) - np.linalg.norm(L[lo:hi, x] - dn, axis=1)
-                t = np.concatenate([[0], np.cumsum(d)]) - np.arange(hi - lo + 1) * 0
-                score = t - (t[-1] - t) + .5 * np.abs(np.arange(lo, hi + 1) - (y + slope)) * np.abs(d).mean()
-                b = lo + int(score.argmin())
-                wrong = ((d[:b - lo] > 0).sum() + (d[b - lo:] < 0).sum()) / len(d)
-                if wrong > .3 or b in (lo, hi):
+                d = gapof(L[lo:hi, x], above) - gapof(L[lo:hi, x], below)
+                c = np.concatenate([[0], np.cumsum(d)])
+                b = lo + int((2 * c - c[-1]).argmin())
+                over, under = L[max(0, b - 5):max(1, b - 1), x], L[b + 1:b + 5, x]
+                if len(over) < 1 or len(under) < 1 or x > 2 and (np.median(gapof(over, above)) > 24 or np.median(gapof(under, below)) > 24):
                     break
-                xs.append(x); ys.append(b); y = b
-                if len(xs) >= 5:
-                    slope = np.polyfit(xs[-8:], ys[-8:], 1)[0]
-            if len(xs) < 9:
+                xs.append(x); ys.append(b)
+                at = b + (np.polyfit(xs[-9:], ys[-9:], 1)[0] if len(xs) > 8 else 0)
+            if len(xs) < 1.6 * unit:
                 continue
             m, c0 = np.polyfit(xs, ys, 1)
-            if np.abs(np.polyval([m, c0], xs) - ys).mean() > 2.2 or abs(m) > 2.6:
+            if np.abs(np.polyval([m, c0], xs) - ys).mean() > .5 * unit or abs(m) > 2.4:
                 continue
-            cols = []
-            for z in (slice(max(p[0], y0 - 12), y0 - 1), slice(y0 + 1, min(q[1], y0 + 12))):
-                v = A[z, 1:8].reshape(-1, 3)
-                cols.append("#%02x%02x%02x" % tuple(int(round(t)) for t in v[np.abs(v - np.median(v, 0)).sum(1).argmin()]))
-            side.append([round(float(c0) / H, 4), round(float(m), 3)] + cols)
-        out.append(side)
+            edge = float(np.median(ys[:4])) - m * 1.5
+            up, dn, grade = block(L, A, edge, m, -1), block(L, A, edge, m, 1), 1
+            if not (up and dn):
+                grade = 2
+                up, dn = up or calm(L, edge, m, -1), dn or calm(L, edge, m, 1)
+            if not (up and dn and ("rgb" in up or "rgb" in dn)):
+                grade = 3
+                up, dn = block(L, A, edge, m, -1, True), block(L, A, edge, m, 1, True)
+            if not up or not dn or gapof(up["lab"], dn["lab"]) < 24:
+                continue
+            # a line can take either colour that is a solid block, and starts on that colour's own side
+            for s, own in ((-1, up), (1, dn)):
+                if "rgb" in own:
+                    side.append([round(edge / H, 4), round(float(m), 3), s, "#%02x%02x%02x" % tuple(int(round(v)) for v in own["rgb"]), grade, int(y), round(float(gapof(up["lab"], dn["lab"])))])
+        # a side with no such meeting at all: use the cleanest end of one solid block, still starting inside its colour
+        if not side:
+            plain = np.array([gapof(L[max(0, y - 2):y + 3, 1:int(1.6 * unit)].reshape(-1, 3), strip[y]).mean() < 11 for y in range(H)]) & (jump < 22)
+            runs, start = [], None
+            for y in range(H + 1):
+                if y < H and plain[y]:
+                    start = y if start is None else start
+                elif start is not None:
+                    runs.append((y - start, start, y - 1)); start = None
+            size, a, b = max(runs or [(0, 0, 0)])
+            if size > 9 * unit:
+                ends = [(v, w) for v, w in ((a, 1), (b, -1)) if 3 * unit < v < H - 3 * unit]
+                if ends:
+                    v, way = ends[0]
+                    col = np.median(A[v:v + int(4 * unit), 1:int(3 * unit)] if way > 0 else A[v - int(4 * unit):v, 1:int(3 * unit)], (0, 1))
+                    lab, pts, at = to_lab(col.reshape(1, 3))[0], [], v
+                    for x in range(1, int(6 * unit)):
+                        near = [q for q in range(max(0, at - int(2 * unit)), min(H, at + int(2 * unit))) if gapof(L[q, x], lab) < 24]
+                        if not near:
+                            break
+                        at = min(near) if way > 0 else max(near)
+                        pts.append((x, at))
+                    if len(pts) > 2 * unit:
+                        m, c0 = np.polyfit(*zip(*pts), 1)
+                        side.append([round(float(c0) / H, 4), round(float(np.clip(m, -1.4, 1.4)), 3), way, "#%02x%02x%02x" % tuple(int(round(q)) for q in col), 4, int(v), 60])
+        # only where the two colours really contrast; a side left with a single join may keep its next strongest pair of blocks
+        strong = [t for t in side if t[6] >= 42]
+        if len({t[0] for t in strong}) < 2:
+            rest = sorted((t for t in side if 30 <= t[6] < 42 and t[4] < 3), key=lambda t: -t[6])
+            strong += [t for t in rest if t[0] == rest[0][0]]
+        out.append([t[:5] + [t[6]] for t in sorted(strong)])
     return out
 
 
@@ -259,7 +355,7 @@ def main():
         cap = [f"<i>{title}</i>", esc(p.get("medium")), f"{fmt(w)} x {fmt(h)} inches" if w and h else "", esc(p.get("year"))]
         cap = "".join(c if c.startswith("<i>") else f"<span>{c}</span>" for c in cap if c)
         size = w or 30
-        cards.append(f'<figure class="work{" wide" if pic["w"] > pic["h"] * 1.05 else ""}" style="--w:{fmt(size)}"><a href="#{i}" aria-label="Enlarge {title}">'
+        cards.append(f'<figure class="work{" wide" if pic["w"] > pic["h"] * 1.05 else ""}" style="--w:{fmt(size)};--r:{pic["w"] / pic["h"]:.4f}"><a href="#{i}" aria-label="Enlarge {title}">'
                      f'{img(pic, title, "(max-width:640px) 100vw, 50vw", len(cards) > 1)}</a><figcaption class="cap">{cap}{DOWN}</figcaption></figure>')
         data[i] = {"src": pic["src"], "w": pic["w"], "h": pic["h"], "t": html.unescape(title), "cap": cap, "bg": bg, "back": "paintings", "seams": seams(pic["im"])}
         thumbs[i] = thumb(pic["im"]); ids.append(i)

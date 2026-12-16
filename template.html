@@ -43,15 +43,14 @@ h1 a{text-decoration:none}
 .work img{background:#efefe8;cursor:zoom-in}
 .work a{display:block;flex:none}
 .cap{font-size:var(--f-info)}.cap i,.cap span{display:block}
-/* each painting is as wide as it can be while its longest line of information ends at the column's right edge */
-.scroll .work{min-height:calc(100vh - var(--head));min-height:calc(100svh - var(--head));padding:22px 0 84px;display:grid;grid-template-columns:minmax(0,1fr) fit-content(45%);align-content:start;gap:6px}
+/* every painting fits the screen, together with its information and the arrow; the pair sits centred in its column */
+.scroll .work{--room:calc(100vh - var(--head) - 78px);min-height:calc(100vh - var(--head));padding:22px 0 56px;display:grid;grid-template-columns:minmax(0,calc(max(var(--room),200px)*var(--r))) fit-content(45%);justify-content:center;align-content:start;gap:6px}
+@supports(height:100svh){.scroll .work{--room:calc(100svh - var(--head) - 78px);min-height:calc(100svh - var(--head))}}
 .scroll .work img{width:100%;height:auto}
-/* the information stays in view beside a painting that is taller than the screen, then rests at its lower edge */
-.scroll .cap{align-self:end;position:sticky;bottom:84px}
+.scroll .cap{align-self:end;position:relative}
 .down{position:absolute;left:50%;transform:translateX(-50%);top:100%;margin-top:4px;padding:12px 16px;line-height:0}.down svg{width:17px;height:10px}
-/* a landscape painting fills the column, with its information underneath, lined up on the right */
-@media(min-width:641px){.scroll .wide{grid-template-columns:minmax(0,1fr);justify-items:end;gap:8px}.scroll .wide>a{width:100%}.scroll .wide .cap{position:relative;bottom:auto;text-align:right}}
-
+/* a landscape painting has its information underneath, lined up on its right side */
+@media(min-width:641px){.scroll .wide{--under:calc(5.6*var(--f-info) + 8px);grid-template-columns:min(100%,max(var(--room) - var(--under),200px)*var(--r));justify-items:end;gap:8px}.scroll .wide>a{width:100%}.scroll .wide .cap{text-align:right}}
 .grid .down,.work:last-child .down{display:none}
 #spill{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;opacity:0;transition:opacity .7s}#spill.on{opacity:1}
 /* paintings: grid, to scale */
@@ -114,7 +113,7 @@ form button:disabled{opacity:.5}.bot{position:absolute;left:-9999px}
  .three{display:block}.side{position:static;height:auto;overflow:visible;padding-inline:16px}.mid{padding-inline:16px}.mid::before,.mid::after{display:none}
  .hd{padding-bottom:4px}.links{display:flex;flex-wrap:wrap;column-gap:20px}.links a{padding:12px 0}.side .body{padding:4px 0 0}
  .onlyphone{display:inline}#home>.about{display:none}
- .scroll .work,.scroll .work:last-child{display:block;min-height:0;padding:16px 0 40px}.scroll .cap{width:auto;padding-top:8px;display:block;position:static}.down,#spill{display:none}
+ .scroll .work,.scroll .work:last-child{display:block;min-height:0;padding:16px 0 40px}.scroll .cap{width:auto;padding-top:8px;display:block}.down,#spill{display:none}
  .grid .in{--u:max((100cqw - 166px)/40,6.4px)}
  #research .three{display:block}#research .heads{grid-template-columns:1fr}#research .heads .hd{margin:0 16px}#research .heads .hd+.hd{display:none}#research .proj{display:flex;flex-direction:column-reverse}#research .media{padding-inline:16px}#research .txt{padding:22px 16px 0}#research .lines::before,#research .lines::after,#research .proj+.proj .media::before{display:none}#research .txt>div{position:static}
  #one,#one.pick{grid-template-columns:1fr;padding:56px 16px 24px}#one.pick{padding-bottom:150px}#close{position:absolute;left:8px;top:8px;margin:0}#big-cap{width:auto;margin:8px 0 0}#big{max-width:calc(100vw - 32px);max-height:calc(100svh - 160px);justify-self:center}#one.pick #big{max-height:calc(100svh - 290px)}
@@ -258,75 +257,93 @@ addEventListener("keydown",e=>{
   if(!picking&&n>1&&(e.key=="ArrowRight"||e.key=="ArrowLeft"))location.replace("#"+g[(i+(e.key=="ArrowRight"?1:n-1))%n]);
   if(e.key=="Tab"){const f=[$("#close"),...(picking?$$("#bar button"):[])],k=f.indexOf(document.activeElement);e.preventDefault();f[(k+(e.shiftKey?-1:1)+f.length)%f.length].focus()}
 });
-// After five seconds with one painting, its colours carry on past the frame as oil pastel lines. Each one leaves from a
-// point where two colours meet at the edge, at the angle they meet at, and is pulled slowly across the page in its own time.
+// After five seconds with one painting, three of its colours carry on past the frame as drawn lines: two on one side, one on
+// the other. Each leaves from inside its own colour, where that colour meets another at the edge, at the angle they meet at.
 if(D.spill&&scroll){
   const cv=$("#spill"),g=cv.getContext("2d"),R=(a,b)=>a+Math.random()*(b-a),mixed=a=>a.map(v=>[Math.random(),v]).sort((a,b)=>a[0]-b[0]).map(v=>v[1]);let wait,raf;
-  // The weave of the canvas: pastel only catches on its high points
-  const T=256,tooth=new Float32Array(T*T);
-  {const n=new Float32Array(T*T).map(Math.random);for(let y=0;y<T;y++)for(let x=0;x<T;x++){let v=0;for(let b=-1;b<2;b++)for(let a=-1;a<2;a++)v+=n[((y+b+T)%T)*T+(x+a+T)%T]/9;tooth[y*T+x]=.5+(v-.5)*2.1+.16*Math.sin(x*2.09)*Math.cos(y*2.09)}}
-  const high=(x,y)=>tooth[((y*1.6|0)%T+T)%T*T+((x*1.6|0)%T+T)%T];
-  const hum=(amp,len)=>{const w=[1,.55,.3].map((k,i)=>[amp*k,len/(1+i*1.6)*R(.75,1.25),R(0,6.28)]);return x=>w.reduce((s,[a,l,p])=>s+a*Math.sin(x/l*6.28+p),0)};
+  // Unevenness that never repeats: random heights at random distances, joined smoothly
+  const uneven=(a,b)=>{const X=[0],Y=[R(-1,1)];let i=0;return d=>{while(X[X.length-1]<=d){X.push(X[X.length-1]+R(a,b));Y.push(R(-1,1))}while(X[i+1]<=d)i++;while(X[i]>d)i--;const t=(d-X[i])/(X[i+1]-X[i]);return Y[i]+(Y[i+1]-Y[i])*t*t*(3-2*t)}};
+  // The tooth of the surface: pastel skips its low points
+  const T=251,tooth=new Float32Array(T*T);
+  {const n=new Float32Array(T*T).map(Math.random);for(let y=0;y<T;y++)for(let x=0;x<T;x++){const q=(a,b)=>n[((y+b)%T)*T+(x+a)%T];tooth[y*T+x]=.5*q(0,0)+.25*(q(1,0)+q(0,1))}}
+  const low=(x,y)=>tooth[((y*1.9|0)%T+T)%T*T+((x*1.9|0)%T+T)%T];
   const tint=(h,d)=>`rgb(${rgb(h).map(v=>Math.max(0,Math.min(255,v+d|0)))})`;
   const stop=()=>{clearTimeout(wait);cancelAnimationFrame(raf);cv.classList.remove("on")};
   const begin=()=>{stop();if(wide()&&!cur&&view=="paintings"&&!document.hidden)wait=setTimeout(spill,5000)};
-  // The path of one line: it keeps the painting's angle first, then relaxes, and slides under text it would run into
+  // The path of one line: straight stretches of different lengths, each a little off the last, with a small slip of the hand now and then.
+  // It holds the painting's angle, eases a little with distance, and slides under text it would run into.
   function path(x,y,dir,slope,walls,box,length,roof){
-    const w=hum(R(.1,.17),R(80,190)),shake=hum(.1,R(14,22)),keep=R(90,170),p=[[x,y]];let th=Math.atan(slope);const goal=th*R(.0,.35);
-    for(let d=0;d<length;d+=1.5){
-      if(d>keep)th+=(goal-th)*.009;
-      if(roof&&th<0&&y-roof<46)th*=.93;
-      let h=th+(w(d)+shake(d))*Math.min(1,d/40),nx=x+dir*Math.cos(h)*1.5,ny=y+Math.sin(h)*1.5;
-      const hit=walls.find(b=>nx>b.left-7&&nx<b.right+7&&ny>b.top-8&&ny<b.bottom+8);
-      if(hit){if(y>=hit.bottom+7){ny=y+Math.abs(shake(d))*.3;th=Math.max(0,th*.6)}else if(y<=hit.top-7){ny=y-Math.abs(shake(d))*.3;th=Math.min(0,th*.6)}else break}
-      else{const near=walls.find(b=>nx+dir*70>b.left-7&&nx+dir*70<b.right+7&&y>b.bottom+6&&ny+Math.sin(th)*70<b.bottom+10);if(near)th*=.955}
-      if(roof&&ny<roof)ny=roof+Math.abs(shake(d))*2;
+    const p=[[x,y]],shake=uneven(5,17),goal=Math.atan(slope)*R(.35,.75),keep=R(70,150);const strait=slope>=0&&walls.find(b=>y>b.top&&y<b.bottom&&(dir>0?b.left-x:x-b.right)>0&&(dir>0?b.left-x:x-b.right)<60);let th=Math.atan(slope),lean=0,aim=0,next=R(35,95),slip=R(50,170),kick=0;
+    for(let d=0;d<length;d++){
+      if(d>keep)th+=(goal-th)*.004;
+      if(roof&&th<0&&y-roof<46)th*=.95;
+      if(d>next){aim=R(-.075,.075);next=d+R(28,130)}
+      lean+=(aim-lean)*.16;
+      if(d>slip){kick=R(.28,.6)*(Math.random()<.5?-1:1);slip=d+R(70,230)}
+      kick*=.8;
+      const h=th+(lean+kick+shake(d)*.075)*Math.min(1,d/14);let nx=x+dir*Math.cos(h),ny=y+Math.sin(h);
+      // where text sits right beside the painting, the line runs down between the two and turns outward below it
+      if(strait){if(y<strait.bottom+10){th+=(1.5-th)*.16;if(dir*(nx-x)>0&&(dir>0?nx>strait.left-9:nx<strait.right+9))nx=x}else{th+=(Math.atan(slope)*.6-th)*.035}}
+      const hit=walls.find(b=>nx>b.left-8&&nx<b.right+8&&ny>b.top-9&&ny<b.bottom+9);
+      if(hit){if(y>=hit.bottom+8){ny=y+Math.abs(shake(d))*.2;th=Math.max(0,th*.6)}else if(y<=hit.top-8){ny=y-Math.abs(shake(d))*.2;th=Math.min(0,th*.6)}else break}
+      else{const near=walls.find(b=>nx+dir*110>b.left-8&&nx+dir*110<b.right+8&&y>b.bottom+7&&ny+Math.sin(th)*110<b.bottom+12);if(near)th*=.982}
+      if(roof&&ny<roof)ny=roof+Math.abs(shake(d));
       if(nx<box.left||nx>box.right||ny<box.top||ny>box.bottom)break;
       x=nx;y=ny;p.push([x,y]);
     }
     return p;
   }
-  // One pull of the pastel: a pressed pass that drags its grain along the stroke, with a looser one wandering beside it
-  function pull(p,color,at,time){
-    const N=p.length-1,push=hum(.1,R(60,120)),cols=[-20,-8,0,0,0,9,18].map(d=>tint(color,d)),b=R(.03,.07),c=R(0,6.28);let done=0;
-    const passes=[{w:R(1.7,2.3),k:.83,o:hum(.4,90),from:0,to:1,n:11},{w:R(.8,1.3),k:.6,o:hum(2.1,R(120,210)),from:R(.02,.12),to:R(.5,.93),n:6}];
-    for(const s of passes)s.hair=Array.from({length:s.n},(_,m)=>({f:(m+.5)/s.n*2-1+R(-.08,.08),k:R(-.1,.06),c:any(cols),sway:hum(.16,R(30,70))}));
+  // One pull of the pastel, W pixels wide: solid in the middle, with two ragged edges that each wander on their own
+  function pull(p,color,W,at,time){
+    W-=.75;const N=p.length-1,size=uneven(9,46),press=uneven(16,90),edge=[uneven(1.5,6),uneven(1.5,6)],cols=[-16,-6,0,0,0,5,12].map(d=>tint(color,d)),b=R(.03,.06),c=R(0,6.28),lift=R(10,26);let done=0;
+    // sometimes the hand goes back over a short stretch
+    const again=N>120&&Math.random()<.5?{from:N*R(.08,.5)|0,n:R(28,80)|0,off:R(.5,1)*(Math.random()<.5?-1:1)}:null;
+    const mark=(i,off,w,k)=>{
+      const q=p[i],a=p[Math.max(0,i-3)],v=p[Math.min(N,i+3)],L=Math.hypot(v[0]-a[0],v[1]-a[1])||1,tx=(v[0]-a[0])/L,ty=(v[1]-a[1])/L;
+      for(let s=0;s<1;s+=.5){const d=i+s,h=w/2,lo=-h*(1+.3*edge[0](d)),hi=h*(1+.3*edge[1](d)),give=k+.13*press(d);
+        for(let o=lo;o<=hi;o+=.42){const X=q[0]+tx*s-ty*(o+off),Y=q[1]+ty*s+tx*(o+off),rim=Math.min(o-lo,hi-o)<.5?.2:0;
+          if(low(X,Y)>give-rim)continue;
+          g.globalAlpha=R(.78,1);g.fillStyle=any(cols);g.fillRect(X-.36,Y-.36,R(.6,.95),R(.6,.95))}}};
     return{at,time,draw(t){
       // the hand speeds up, slows and presses on, never at an even pace
       const e=Math.min(1,Math.max(0,t+b*(Math.sin(t*12.6+c)-Math.sin(c))*Math.sin(Math.PI*t))),n=t>=1?N:Math.min(N,e*N|0);
-      g.lineCap="round";
-      for(;done<n;done++){const i=done,q=p[i],v=p[Math.min(N,i+2)],L=Math.hypot(v[0]-q[0],v[1]-q[1])||1,tx=(v[0]-q[0])/L,ty=(v[1]-q[1])/L,u=i/N;
-        for(const s of passes){if(u<s.from||u>s.to)continue;
-          const start=Math.min(1,(u-s.from)*N/7),tail=Math.min(1,(s.to-u)*N/34),press=(s.k+push(i*1.5))*(.6+.4*tail),wd=s.w*(1+push(i*1.5+400)*1.5)*(.45+.55*tail)*(.75+.25*start),o=s.o(i*1.5)*Math.min(1,i/30);
-          for(const h of s.hair){const off=o+(h.f+h.sway(i*1.5))*wd,X=q[0]-ty*off,Y=q[1]+tx*off;
-            if(high(X,Y)+.2*h.f*h.f>press+h.k+R(-.05,.05))continue;
-            g.globalAlpha=R(.7,1);g.strokeStyle=h.c;g.lineWidth=R(.55,1)*Math.max(.7,wd*.42);g.beginPath();g.moveTo(X,Y);g.lineTo(X+tx*R(1.2,2.6),Y+ty*R(1.2,2.6));g.stroke()}
-          if(Math.random()<.035){const z=R(-1,1)*(wd+2.2);g.globalAlpha=.6;g.fillStyle=cols[2];g.fillRect(q[0]-ty*z,q[1]+tx*z,R(.5,1),R(.5,1))}}}
+      for(;done<n;done++){const i=done,tail=Math.min(1,(N-i)/lift);
+        mark(i,0,W*(1+.2*size(i))*(.5+.5*tail),.8*(.72+.28*tail)+(i<9?.12:0));
+        if(again){const j=i-again.n;if(j>=again.from&&j<again.from+again.n)mark(j,again.off*W*.5,W*.55,.62)}}
     }};
   }
   function spill(){
     if(cur||view!="paintings"||!wide())return;
     const H=head(),W=root.clientWidth,V=innerHeight,f=$$(".work").find(w=>{const b=w.querySelector("img").getBoundingClientRect();return b.bottom>H+80&&b.top<V*.6});if(!f)return;
     const S=D.works[f.querySelector("a").getAttribute("href").slice(1)]?.seams;if(!S)return;
-    const text=q=>{const e=typeof q=="string"?$(q):q,r=document.createRange();r.selectNodeContents(e);return r.getBoundingClientRect()},B=f.querySelector("img").getBoundingClientRect(),cap=f.querySelector(".cap"),M=$("#mid").getBoundingClientRect(),gap=parseFloat(getComputedStyle($("#mid")).paddingLeft);
+    const text=q=>{const e=typeof q=="string"?$(q):q,r=document.createRange();r.selectNodeContents(e);return r.getBoundingClientRect()},B=f.querySelector("img").getBoundingClientRect(),cap=f.querySelector(".cap"),gap=parseFloat(getComputedStyle($("#mid")).paddingLeft);
     const C=text(cap),down=cap.querySelector(".down").getBoundingClientRect(),walls=[text("aside .body"),text("#home nav"),{left:Math.min(C.left,down.left||C.left),right:Math.max(C.right,down.right),top:C.top,bottom:Math.max(C.bottom,down.bottom)}];
-    const strong=c=>Math.max(...rgb(c))-Math.min(...rgb(c)),seen=c=>contrast(c,"#fffff8")>=1.5,lines=[];
-    for(const side of[0,1]){
-      const dir=side?1:-1,x=side?B.right-1.5:B.left+1.5,box={left:gap*.6,right:W-gap*.6,top:H+14,bottom:V-10},made=[];
-      for(const[y,m,a,b]of mixed(S[side])){
-        const Y=B.top+B.height*y,c=[a,b].filter(seen).sort((p,q)=>strong(q)-strong(p))[0];
-        if(!c||Y<H+20||Y>V-20||made.some(q=>Math.abs(q.Y-Y)<26||far(q.c,c)<48))continue;
-        const reach=(side?W-B.right:B.left)*(made.length?R(.4,.85):R(.8,1.1)),over=walls[side?0:1].bottom+9,p=path(x,Y,dir,-m,walls,box,reach,Y>over+10?over:0);
-        if(p.length*1.5<46)continue;
-        made.push({Y,c,p});if(made.length==2+(Math.random()<.35))break;
+    const box={left:-8,right:W+8,top:H+14,bottom:V+8},apart=Math.max(40,B.height*.09),cost=[0,0,.7,2.2,1.5];
+    const all=[0,1].map(side=>S[side].map(([y,m,s,c,k,d])=>({side,m,c,k:cost[k]+Math.max(0,60-d)*.035,Y:B.top+B.height*y+s*2})).filter(l=>l.Y>H+20&&l.Y<V-20&&contrast(l.c,"#fffff8")>=1.5));
+    // two lines on one side and one on the other, never level with each other, and never touching.
+    // Their lengths differ clearly: one runs right off the page, one stops about halfway, one stays close to the painting
+    let best=null;
+    const attempt=(two,a,b)=>{
+      const set=[...mixed(all[two]).slice(0,a),...mixed(all[1-two]).slice(0,b)];if(set.length<a+b)return;
+      const wt=mixed([2,3,Math.random()<.5?2:3]);far3=mixed([2,R(.5,.68),R(.22,.38)]);let score=R(0,1.3);
+      for(let i=0;i<set.length;i++){score+=set[i].k;for(let j=0;j<i;j++){const e=Math.abs(set[i].Y-set[j].Y);if(e<apart)return;score+=Math.max(0,1-e/B.height*5);if(far(set[i].c,set[j].c)<30)score+=1}}
+      if(best&&score>=best.score)return;
+      const made=[];
+      for(const[i,l]of set.entries()){
+        const dir=l.side?1:-1,over=walls[l.side?0:1].bottom+10,room=l.side?W-B.right:B.left,reach=room*far3[i],p=path(l.side?B.right-1:B.left+1,l.Y,dir,-l.m,walls,box,reach,l.Y>over+10?over:0);
+        const went=Math.abs(p[p.length-1][0]-p[0][0])/room;
+        if(far3[i]==2?went<.97:p.length/room<far3[i]*.8||went>.8)return;
+        for(const o of made)for(let u=0;u<p.length;u+=5)for(let v=0;v<o.p.length;v+=5)if(Math.hypot(p[u][0]-o.p[v][0],p[u][1]-o.p[v][1])<18)return;
+        made.push({p,c:l.c,w:wt[i]});
       }
-      lines.push(...made);
-    }
-    if(!lines.length)return;
+      best={score,made};
+    };
+    for(const[a,b]of[[2,1],[1,1],[2,0],[1,0]]){for(let n=0;n<400;n++)attempt(Math.random()<.5?0:1,a,b);if(best)break}
+    if(!best)return;
     // each line waits its turn and takes its own time, between two and six seconds
-    let at=0;const acts=mixed(lines).map((l,k)=>{if(k)at+=R(900,2900);const len=l.p.length*1.5;return pull(l.p,l.c,at,Math.min(6000,Math.max(2000,len*R(11,19))))});
+    let at=0;const acts=mixed(best.made).map((l,k)=>{if(k)at+=R(900,2900);return pull(l.p,l.c,l.w,at,Math.min(6000,Math.max(2000,l.p.length*R(11,19))))});
     const q=Math.min(2,devicePixelRatio||1),end=Math.max(...acts.map(a=>a.at+a.time)),t0=performance.now();
-    cv.width=W*q;cv.height=V*q;g.setTransform(q,0,0,q,0,0);cv.classList.add("on");
+    cv.width=W*q;cv.height=V*q;g.setTransform(q,0,0,q,0,0);cv.classList.add("on");cv.made=best.made;
     (function frame(){const t=performance.now()-t0;for(const a of acts)if(t>=a.at)a.draw(Math.min(1,(t-a.at)/a.time));if(t<end)raf=requestAnimationFrame(frame)})();
   }
   addEventListener("scroll",begin,{passive:true});addEventListener("resize",begin);addEventListener("hashchange",()=>setTimeout(begin,60));document.addEventListener("visibilitychange",begin);begin();
