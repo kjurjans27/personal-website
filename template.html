@@ -44,18 +44,18 @@ h1 a{text-decoration:none}
 .work a{display:block;flex:none}
 .cap{font-size:var(--f-info)}.cap i,.cap span{display:block}
 /* every painting fits the screen, together with its information and the arrow; the pair sits centred in its column */
-.scroll .work{--room:calc(100vh - var(--head) - 78px);min-height:calc(100vh - var(--head));padding:22px 0 15px;display:grid;grid-template-columns:minmax(0,calc(max(var(--room),200px)*var(--r))) fit-content(45%);justify-content:center;align-content:start;gap:6px}
+.scroll .work{--room:calc(100vh - var(--head) - 78px);min-height:calc(100vh - var(--head));padding:22px 0 0;display:grid;grid-template-rows:auto 1fr;grid-template-columns:minmax(0,calc(max(var(--room),200px)*var(--r))) fit-content(45%);justify-content:center;gap:0 6px}
 @supports(height:100svh){.scroll .work{--room:calc(100svh - var(--head) - 78px);min-height:calc(100svh - var(--head))}}
 .scroll .work img{width:100%;height:auto}
 .scroll .cap{align-self:end;position:relative}
-/* the arrow sits under the painting, in the middle of the column, and dips a little now and then until the visitor has scrolled */
-.down{grid-column:1/-1;justify-self:center;padding:8px 22px;line-height:0}.down svg{width:34px;height:19px;overflow:visible}
+/* the arrow sits halfway between the painting and the bottom of the screen, in the middle of the column, and dips a little now and then until the visitor has scrolled */
+.down{grid-column:1/-1;justify-self:center;align-self:center;padding:8px 22px;line-height:0}.down svg{width:34px;height:19px;overflow:visible}
 @keyframes dip{0%,52%,100%{transform:none}62%{transform:translateY(7px)}72%{transform:none}82%{transform:translateY(5px)}92%{transform:none}}
 .down svg{animation:dip 4.2s ease-in-out 2s infinite!important}.scrolled .down svg{animation:none!important}
-.work a.open{display:flex;align-items:center;gap:5px;width:max-content;text-decoration:none;margin-bottom:1.22em;padding:4px 8px 4px 0}.grid .open{display:none!important}
+.work a.open{width:max-content;margin-bottom:4px;padding:5px 12px 5px 0}.grid .open{display:none!important}
 .work:has(>a:hover) .open{color:var(--hue,currentColor)}
 /* a landscape painting has its information underneath, lined up on its right side */
-@media(min-width:641px){.scroll .wide{--under:calc(5.6*var(--f-info) + 8px);grid-template-columns:min(100%,max(var(--room) - var(--under),200px)*var(--r));gap:8px}.scroll .wide>a{width:100%}.scroll .wide .cap,.scroll .wide .down{grid-area:2/1}.scroll .wide .cap{align-self:start;text-align:right}.scroll .wide .open{position:absolute;left:0;top:-4px;margin:0}.scroll .wide .down{align-self:start;z-index:1}}
+@media(min-width:641px){.scroll .wide{--under:calc(5.6*var(--f-info) + 8px);grid-template-columns:min(100%,max(var(--room) - var(--under),200px)*var(--r))}.scroll .wide>a{width:100%}.scroll .wide .cap,.scroll .wide .down{grid-area:2/1}.scroll .wide .cap{align-self:start;padding-top:8px;text-align:right}.scroll .wide .open{position:absolute;left:0;top:4px;margin:0}.scroll .wide .down{z-index:1}}
 .grid .down,.work:last-child .down{display:none}
 #spill{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;opacity:0;transition:opacity .7s}#spill.on{opacity:1}
 /* paintings: grid, to scale */
@@ -173,7 +173,7 @@ const every=[...new Set(Object.values(D.pals).flat())],strong=every.filter(h=>co
 const dealer=from=>{let used=[];return()=>{let left=from.filter(h=>!used.includes(h));if(!left.length){used=[];left=from}for(let gap=110;gap>=0;gap-=15){const ok=left.filter(h=>used.every(u=>far(u,h)>=gap));if(ok.length){const c=any(ok);used.push(c);return c}}}};
 if(strong.length)for(const page of["#home","#research"]){
   const next=dealer(strong),seen={};
-  $$(`${page} h1 a,${page} .links a,${page} .rich a,${page} form button,${page} .back,${page} .open`).forEach(a=>{const key=a.textContent.trim().toLowerCase()||"back";a.classList.add("hue");a.style.setProperty("--hue",seen[key]??=next())});
+  $$(`${page} h1 a,${page} .links a,${page} .rich a,${page} form button,${page} .back,${page} .open`).forEach(a=>{const key=a.textContent.trim().toLowerCase()||a.classList[0];a.classList.add("hue");a.style.setProperty("--hue",seen[key]??=next())});
 }
 if(D.lines&&lively.length)for(const page of["#home","#research"]){
   const next=dealer(lively),m=$(page+" .mid,"+page+" .lines");
