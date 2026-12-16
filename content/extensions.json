@@ -1,7 +1,9 @@
 {
   "_about": "Hand-made transformations, one per painting image. Each name points to a file in content/extensions, which holds the paint and the order in which the brush lays it down. They are made with tools/extend.",
   "_preview_only": [
-    "fountain-of-collapsed-time.jpg"
+    "fountain-of-collapsed-time.jpg",
+    "a-doorway.jpg"
   ],
-  "fountain-of-collapsed-time.jpg": "fountain"
+  "fountain-of-collapsed-time.jpg": "fountain",
+  "a-doorway.jpg": "doorway"
 }

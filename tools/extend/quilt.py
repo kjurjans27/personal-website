@@ -42,7 +42,7 @@ def quilt(T,known,want,A,AM,size,step,seed,edgew=3.,tone=None,order=None,tol=.12
     return np.clip(T,0,255).astype(np.uint8)
 if __name__=='__main__':
     seed=int(sys.argv[1]) if len(sys.argv)>1 else 3
-    up,dn=215,34;x0,xs,x1=int(.2*w),int(.602*w),int(.83*w)
+    up,dn=300,34;x0,xs,x1=int(.2*w),int(.602*w),int(.83*w)
     def edge_tone(strip,H_):
         t=cv2.GaussianBlur(strip.astype(np.float32),(0,0),28).mean(0,keepdims=True);return np.repeat(t,H_,0)
     A,M=atlas([(0,DOT[:1],[(0,0),(0,1),(180,0),(180,1)]),(1,DOT[1:],[(0,0),(180,0)])])
@@ -50,7 +50,7 @@ if __name__=='__main__':
     e=P[4:70,x0:xs].copy();e[:,:int(.05*w)]=P[4:70,int(.26*w):int(.31*w)][:,:int(.05*w)]
     dots=quilt(T,k,np.ones_like(k),A,M,(118,84),(78,50),seed,tone=edge_tone(e,up+dn))
     SWIRL=[(.31,.63),(.335,.6),(.39,.588),(.45,.615),(.55,.592),(.55,.665),(.46,.67),(.39,.66),(.33,.645)]
-    A2,M2=atlas([(0,WTOP,[(0,0),(0,1),(14,0),(-14,0),(14,1),(-14,1)]),(0,[SWIRL,WATER[2]],[(0,0),(0,1),(20,0),(-20,0)])])
+    A2,M2=atlas([(0,WTOP,[(0,0),(0,1),(14,0),(-14,0),(14,1),(-14,1)]),(0,[WATER[2]],[(0,0),(0,1),(20,0),(-20,0)])])
     T=np.zeros((up+dn,x1-xs,3),np.uint8);T[up:]=P[:dn,xs:x1];k=np.zeros(T.shape[:2],np.uint8);k[up:]=1;k[up:,int((.785-.602)*w):]=0
     e=P[4:100,xs:x1].copy();e[:,int(.18*w):]=P[4:100,int(.75*w):int(.78*w)].mean((0,1))
     water=quilt(T,k,np.ones_like(k),A2,M2,(190,105),(120,62),seed+1,tone=edge_tone(e,up+dn),tw_=.6)

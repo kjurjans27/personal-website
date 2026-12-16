@@ -70,21 +70,29 @@ def show(F,G,tG,tF,edge_,t,bg):
 top=cv2.imread('top.png');up=top.shape[0];x0=int(.2*w);W=top.shape[1];sx=lambda u:u*w-x0;seam=sx(.602)
 J=json.load(open('fountain-shape.json'))
 rim=np.array([[sx(a),up+b*h] for a,b in J[0]['points'][:-1]]+[[sx(a),up+b*h] for a,b in J[1]['points'][2:]]);rim=smooth(rim,10)
+r_=ni.gaussian_filter1d(rim,9,axis=0,mode='nearest');k_=np.minimum(1,np.minimum(np.arange(len(rim)),len(rim)-1-np.arange(len(rim)))/24)[:,None];rim=rim*(1-k_)+r_*k_
 xs=np.arange(W);ry=np.interp(xs,rim[:,0],rim[:,1],left=up,right=up)
-at=lambda f,a,b,wob=3:[(x,up-(up-np.interp(x,xs,ry))*f+rng.uniform(-wob,wob)) for x in np.linspace(a,b,7)]
+at=lambda f,a,b,wob=3:[(x,up-((up-np.interp(x,xs,ry))*f*.45+min(f*(up-ry.min()),up-np.interp(x,xs,ry))*.55)+rng.uniform(-wob,wob)) for x in np.linspace(a,b,7)]
 hand=rim.copy();nn=len(hand);hand[:,1]+=.9*np.convolve(rng.standard_normal(nn),np.ones(7)/7,'same')*np.minimum(1,np.minimum(np.arange(nn),nn-1-np.arange(nn))/6)
 eT=cut((up,W),np.vstack([hand,[[hand[-1,0],up+4],[hand[0,0],up+4]]]));core=eT>0
 wv=weave((up,W));tG=np.full((up,W),INF);tF=np.full((up,W),INF)
-xa=lambda f:float(rim[np.argmax(up-rim[:,1]>=(up-rim[:,1].min())*f),0]);l0=rim[0,0]
+tall=up-ry.min();lx=lambda f:float(xs[np.argmax(up-ry>=tall*f)]);rx=lambda f:float(W-1-np.argmax((up-ry)[::-1]>=tall*f));l0=rim[0,0]
 rest=lambda:rng.uniform(.12,.34)
 t=0.
 D=tG.copy()
-for f,a,b,wd in [(.13,l0+4,seam*.55,50),(.13,seam*.48,seam,50),(.40,seam,seam*.46,56),(.40,seam*.55,l0+34,54),(.66,l0+92,seam*.66,54),(.66,seam*.58,seam,56),(.87,seam,seam*.56,44),(.88,seam*.64,l0+105,42),(.97,seam*.6,l0+40,26)]:
+rows=[]
+for n,f in enumerate((.08,.25,.42,.59,.76,.92)):
+    a=lx(f*.8)+8;m=a+(seam-a)*rng.uniform(.46,.58);two=[(f,a,m+22,rng.uniform(52,60)),(f,m-22,seam,rng.uniform(52,60))]
+    rows+=two if n%2==0 else [(f,b,a_,w_) for f,a_,b,w_ in two[::-1]]
+rows.append((.98,seam*.7,l0+46,28))
+for f,a,b,wd in rows:
     t=brush(D,smooth(at(f,a,b)),wd,t,abs(b-a)/330+.42,wv)+rest()
 tground=t;t-=2.6
 Wt=np.full((up,W),INF);r1=rim[-1,0]
-for f,a,b,wd in [(.14,seam,r1-10,48),(.42,r1-55,seam,52),(.67,seam,r1-115,50),(.88,r1-120,seam,40),(.95,seam+4,r1-2,24)]:
-    t=brush(Wt,smooth(at(f,a,b)),wd,t,abs(b-a)/330+.45,wv)+rest()
+for n,f in enumerate((.09,.27,.46,.65,.84,.97)):
+    a,b=seam,rx(f*.85)-6
+    if n%2:a,b=b,a
+    t=brush(Wt,smooth(at(f,a,b)),54 if n<5 else 26,t,abs(b-a)/330+.45,wv)+rest()
 tw=t
 # the join between the two kinds of paint is the straight seam of the painting, wavering by a hair
 edge=seam+cv2.resize(wander(up,40)[:,None].astype(np.float32),(1,up))[:,0]*1.6
@@ -109,15 +117,14 @@ gapt=rng.lognormal(0,.5,len(od));n_=0
 for i in range(len(od)):
     n_+=1
     if n_>rng.integers(9,26):gapt[i]+=rng.uniform(4,9);n_=0
-gapt*=np.linspace(1.7,.8,len(od));ts=np.cumsum(gapt);td0=2.8;tdots=18.5;ts=td0+ts/ts[-1]*(tdots-td0)
+gapt*=np.linspace(1.7,.8,len(od));ts=np.cumsum(gapt);td0=2.8;tdots=tground+5.5;ts=td0+ts/ts[-1]*(tdots-td0)
 when=np.full(nd+1,INF);when[np.array(od)+1]=ts;dd=ni.distance_transform_edt(mk==0)
 tF=np.where(side,when[own]+.035*dd+.12*wv,INF);tF=np.where(side&(tF<INF),np.maximum(tF,D+.35),tF)
 print('dots',len(od),'ground',round(tground,1),'water',round(tw,1))
 # water: the currents, with a smaller brush
-t=max(tw-.6,8.6);Wd=np.full((up,W),INF);tops=[]
-for f in (.08,.2,.32,.44,.56,.68,.8,.92):
-    r_=float(np.interp(up-(up-rim[:,1].min())*f,rim[::-1,1][:np.argmin(rim[::-1,1])+1],rim[::-1,0][:np.argmin(rim[::-1,1])+1]))
-    tops.append((f,seam-4,(seam+r_)/2+20));tops.append((f,r_+4,(seam+r_)/2-20))
+t=tw-1.2;Wd=np.full((up,W),INF);tops=[]
+for f in np.linspace(.05,.95,12):
+    r_=rx(f*.85);tops.append((f,seam-4,(seam+r_)/2+20));tops.append((f,r_+4,(seam+r_)/2-20))
 for j in rng.permutation(len(tops)):
     f,a,b=tops[j]
     if abs(b-a)<24:continue
@@ -125,7 +132,7 @@ for j in rng.permutation(len(tops)):
 Wd[side]=INF;Wd=fill(Wd,(Wt<INF),.2);Wd[Wt>=INF]=INF;tF=np.where(side,tF,Wd);endtop=t;print('water done',round(t,1))
 # ---------------------------------------------------------------- the left
 left=cv2.imread('left.png').astype(np.float32);LH,LW=left.shape[:2];y0=int(.83*h)
-lr=smooth([(LW+a*w*1.12,b*h-y0) for a,b in J[2]['points']],10);lw=weave((LH,LW));L1=np.full((LH,LW),INF);L2=L1.copy()
+lr=smooth([(LW+a*w,b*h-y0) for a,b in J[2]['points']],10);lw=weave((LH,LW));L1=np.full((LH,LW),INF);L2=L1.copy()
 mid=np.array([LW,(lr[0,1]+lr[-1,1])/2]);ring=lambda f:[tuple(mid+(p-mid)*f) for p in lr]
 t=t0L=tw-.4
 sub=lambda p,a,b:p[int(a*len(p)):int(b*len(p))]
@@ -137,15 +144,15 @@ for f,a,b in [(.2,0,1),(.45,0,.6),(.45,.5,1),(.68,0,.5),(.68,.4,1),(.9,0,.55),(.
     t=brush(L2,np.array(sub(ring(f),a,b)),24,t,.3+abs(b-a)*.28,lw)+rng.uniform(.04,.14)
 L2=fill(L2,L1<INF,.2);L2[L1>=INF]=INF
 GL=underpaint(left,70,40)
-tdots=float(tF[side&(tF<INF)].max());total=float(max(t,tdots,endtop)+.4);Q=.215
+tdots=float(tF[side&(tF<INF)].max());total=float(max(t,tdots,endtop)+.4);Q=8/(max(t,tdots,endtop)+.2)
 for M in (tG,tF,L1,L2):M[M<INF]*=Q
 total*=Q;print('total',round(total,1),'dots end',round(tdots*Q,1),'left',round(t0L*Q,1),'to',round(t*Q,1))
 if __name__=='__main__':
     out={'top':pack('top',F,G,tG,tF,eT,[x0/w,-up/h,W/w,up/h],total),'left':pack('left',left,GL,L1,L2,eL,[-LW/w,y0/h,LW/w,LH/h],total)}
     json.dump(list(out.values()),open('fountain.json','w'))
     bg=np.array([248,255,255.]);fr=[]
-    for tt in (.2,.9,2,3.4,total+1):
-        a=show(F,G,tG,tF,eT,tt,bg);b=show(left,GL,L1,L2,eL,tt,bg);c=np.full((up+380,LW+x0+W+60,3),255,np.float32);c[:]=bg
-        c[up:,LW:]=P[:380,:c.shape[1]-LW];c[:up,LW+x0:LW+x0+W]=a;fr.append(c[:, LW+x0-60:]);lft=np.hstack([b,P[y0:y0+LH,:300]])
+    for tt in (.5,2.4,4,5.6,total+1):
+        a=show(F,G,tG,tF,eT,tt,bg);b=show(left,GL,L1,L2,eL,tt,bg);c=np.full((up+300,LW+x0+W+60,3),255,np.float32);c[:]=bg
+        c[up:,LW:]=P[:300,:c.shape[1]-LW];c[:up,LW+x0:LW+x0+W]=a;fr.append(c[:, LW+x0-60:]);lft=np.hstack([b,P[y0:y0+LH,:300]])
         if tt>total:L=lft
-    cv2.imwrite('/tmp/p.png',np.vstack([f[:up+70] for f in fr]));cv2.imwrite('/tmp/p2.png',np.vstack([fr[-1][:560],cv2.copyMakeBorder(L[:260].astype(np.float32),0,0,0,fr[-1].shape[1]-L.shape[1],cv2.BORDER_CONSTANT)]))
+    cv2.imwrite('/tmp/p.png',np.vstack([f[:up+70] for f in fr]));cv2.imwrite('/tmp/p2.png',np.vstack([fr[-1][:600],cv2.copyMakeBorder(L[:260].astype(np.float32),0,0,0,fr[-1].shape[1]-L.shape[1],cv2.BORDER_CONSTANT)]))
