@@ -35,6 +35,9 @@ h1 a{text-decoration:none}
 @media(min-width:641px){#home nav{margin-top:calc(-2px - .27em)}aside .body{margin-top:-.26em}}
 .rich a{font-weight:500;text-underline-offset:2px}.rich strong{font-weight:500}
 .onlyphone{display:none}
+/* each clickable word turns its own colour from the paintings when the mouse is over it */
+.hue{transition:color .15s}
+@media(hover:hover){.hue:hover{color:var(--hue,currentColor)}}.hue:focus-visible{color:var(--hue,currentColor)}
 .back{text-decoration:none;font-size:20px;line-height:1;padding:4px 0 4px 12px}
 /* paintings: one at a time, with the top of the next one showing */
 .work img{background:#efefe8;cursor:zoom-in}.work.next img{cursor:pointer}
@@ -150,6 +153,22 @@ form button:disabled{opacity:.5}.bot{position:absolute;left:-9999px}
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],D=JSON.parse($("#data").textContent),root=document.documentElement;
 const scroll=$("#works").className=="scroll",wide=()=>innerWidth>640;
 const head=()=>$("#mid .hd").offsetHeight;
+// A different colour from the paintings for every clickable word on a page, new on each visit.
+// Only colours strong enough to read on the off-white background are used.
+{
+  const rgb=h=>[1,3,5].map(k=>parseInt(h.slice(k,k+2),16)),lin=v=>(v/=255)<=.04045?v/12.92:((v+.055)/1.055)**2.4,L=h=>{const[a,b,c]=rgb(h).map(lin);return .2126*a+.7152*b+.0722*c};
+  const far=(a,b)=>Math.hypot(...rgb(a).map((v,k)=>v-rgb(b)[k])),vivid=h=>Math.max(...rgb(h))-Math.min(...rgb(h))>70;
+  const all=[...new Set(Object.values(D.pals).flat())].filter(h=>1.04/(L(h)+.05)>=3.2&&vivid(h));
+  for(const page of["#home","#research"]){
+    const used=[],seen={};
+    $$(`${page} h1 a,${page} .links a,${page} .rich a,${page} form button`).filter(a=>a.textContent.trim().length>1).forEach(a=>{
+      const key=a.textContent.trim().toLowerCase();let c=seen[key];
+      if(!c){const left=all.filter(h=>!used.includes(h)),pool=left.length?left:all;
+        for(let gap=110;gap>=0&&!c;gap-=15){const ok=pool.filter(h=>!left.length||used.every(u=>far(u,h)>=gap));if(ok.length)c=ok[Math.random()*ok.length|0]}
+        if(!c)return;used.push(c);seen[key]=c}
+      a.classList.add("hue");a.style.setProperty("--hue",c)});
+  }
+}
 // Scrolling always carries on in its own direction and settles on the next painting. A painting taller
 // than the screen has two resting points: its top, and its lower edge with the next one showing.
 const calm=()=>matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth";let rest=0,timer,cur=null,view="paintings";
