@@ -3,7 +3,8 @@
   "description": "Paintings and artistic research by Katrina Jurjans.",
   "homepage": "scroll",
   "moving_headlines": true,
-  "coloured_lines": true,
+  "coloured_lines": false,
+  "spill": true,
   "instagram": "",
   "contact_key": "",
   "address": ""

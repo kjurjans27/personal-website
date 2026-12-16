@@ -137,6 +137,29 @@ def ten(images):
     return ["#%02x%02x%02x" % tuple(int(round(v)) for v in cols[i][2]) for i in pick]
 
 
+def edges(im):
+    """The runs of colour down the left and right edges, so the page can carry them past the frame."""
+    n, out = 160, []
+    t = np.asarray(im.resize((100, n), Image.BOX), float)
+    for strip in (t[:, :2].mean(1), t[:, -2:].mean(1)):
+        lab = to_lab(strip)
+        runs = [[k, k + 1, lab[k].copy()] for k in range(n)]
+        while len(runs) > 3:
+            cost = [np.linalg.norm(a[2] - b[2]) * ((a[1] - a[0]) * (b[1] - b[0]) / (b[1] - a[0])) ** .5 for a, b in zip(runs, runs[1:])]
+            k = int(np.argmin(cost))
+            if cost[k] > 26 and min(r[1] - r[0] for r in runs) >= 4 or cost[k] > 60:
+                break
+            a, b = runs[k], runs.pop(k + 1)
+            la, lb = a[1] - a[0], b[1] - b[0]
+            runs[k] = [a[0], b[1], (a[2] * la + b[2] * lb) / (la + lb)]
+        side = []
+        for a, b, mean in runs:
+            c = strip[a:b][np.linalg.norm(lab[a:b] - mean, axis=1).argmin()]
+            side.append([round(a / n, 3), round(b / n, 3), "#%02x%02x%02x" % tuple(int(round(v)) for v in c)])
+        out.append(side)
+    return out
+
+
 def ground(item, pal, where):
     code = str(item.get("background_code") or "").strip().lower()
     if code:
@@ -151,6 +174,10 @@ def ground(item, pal, where):
         n = 1
     n = n if 1 <= n <= len(pal) else 1
     return pal[n - 1], n
+
+
+DOWN = ('<button class="down" aria-label="Next painting"><svg viewBox="-2 -2 119 68" width="34" height="19" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true">'
+        '<path vector-effect="non-scaling-stroke" d="M115 0L52 64L0 13"/></svg></button>')
 
 
 def num(v):
@@ -200,8 +227,8 @@ def main():
         cap = "".join(c if c.startswith("<i>") else f"<span>{c}</span>" for c in cap if c)
         size = w or 30
         cards.append(f'<figure class="work" style="--w:{fmt(size)}"><a href="#{i}" aria-label="Enlarge {title}">'
-                     f'{img(pic, title, "(max-width:640px) 100vw, 50vw", len(cards) > 1)}</a><figcaption class="cap">{cap}</figcaption></figure>')
-        data[i] = {"src": pic["src"], "w": pic["w"], "h": pic["h"], "t": html.unescape(title), "cap": cap, "bg": bg, "back": "paintings"}
+                     f'{img(pic, title, "(max-width:640px) 100vw, 50vw", len(cards) > 1)}</a><figcaption class="cap">{cap}{DOWN}</figcaption></figure>')
+        data[i] = {"src": pic["src"], "w": pic["w"], "h": pic["h"], "t": html.unescape(title), "cap": cap, "bg": bg, "back": "paintings", "edges": edges(pic["im"])}
         thumbs[i] = thumb(pic["im"]); ids.append(i)
         rows.append((i, title, pic, pal, n, bg))
     groups.append(ids)
@@ -289,7 +316,7 @@ def main():
         "LAYOUT": "grid" if grid else "scroll", "WORKS": f'<div class="in">{"".join(cards)}</div>' if grid else "".join(cards),
         "PLIST": "".join(plist), "PROJECTS": "".join(projs), "COLOURS": sw, "STRIP": strip,
         "OG": f'<meta property="og:image" content="{esc((link(st.get("address")).rstrip("/") + "/") if link(st.get("address")) else "")}{data[groups[0][0]]["src"]}">' if groups[0] else "",
-        "DATA": js({"works": data, "groups": groups, "pals": pals, "key": str(st.get("contact_key") or "").strip(), "lines": st.get("coloured_lines", True) is not False, "drift": st.get("moving_headlines", True) is not False, "name": html.unescape(name)}),
+        "DATA": js({"works": data, "groups": groups, "pals": pals, "key": str(st.get("contact_key") or "").strip(), "lines": st.get("coloured_lines", False) is True, "spill": st.get("spill", True) is not False, "drift": st.get("moving_headlines", True) is not False, "name": html.unescape(name)}),
     }.items():
         page = page.replace("{{" + k + "}}", v)
     (OUT / "index.html").write_text(page, "utf-8")

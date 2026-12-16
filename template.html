@@ -12,7 +12,7 @@
 :root{color-scheme:light;
 /* text sizes: headings, menu, about and CV text, painting information, and room kept beside a painting */
 --f-head:16px;--f-menu:14px;--f-text:12px;--f-info:12px;--info:150px;
---bg:#fffff8;--ink:#0b0b0b;--line:#dcddd6;--head:clamp(84px,13vh,141px);--gap:clamp(12px,1.15vw,22px);--peek:clamp(30px,6vh,58px);--rest:clamp(26px,6vh,66px)}
+--bg:#fffff8;--ink:#0b0b0b;--line:#dcddd6;--head:clamp(84px,13vh,141px);--gap:clamp(12px,1.15vw,22px);}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:var(--head)}
 body{margin:0;background:var(--bg);color:var(--ink);font:200 var(--f-text)/1.22 "Helvetica Neue","Inter Tight",Helvetica,Arial,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
@@ -39,15 +39,18 @@ h1 a{text-decoration:none}
 .hue:not(h1 a){transition:color .15s}
 @media(hover:hover){.hue:hover{color:var(--hue,currentColor)}}.hue:focus-visible{color:var(--hue,currentColor)}
 .back{padding:4px 4px 2px 20px}
-/* paintings: one at a time, with the top of the next one showing */
-.work img{background:#efefe8;cursor:zoom-in}.work.next img{cursor:pointer}
+/* paintings: one at a time */
+.work img{background:#efefe8;cursor:zoom-in}
 .work a{display:block;flex:none}
 .cap{font-size:var(--f-info)}.cap i,.cap span{display:block}
 /* each painting is as wide as it can be while its longest line of information ends at the column's right edge */
-.scroll .work{position:relative;min-height:calc(100vh - var(--head) - var(--peek) - 22px);min-height:calc(100svh - var(--head) - var(--peek) - 22px);padding:22px 0 var(--rest);display:grid;grid-template-columns:minmax(0,1fr) fit-content(45%);align-content:start;gap:6px}
-.scroll .work:last-child{min-height:calc(100vh - var(--head));min-height:calc(100svh - var(--head))}
+.scroll .work{min-height:calc(100vh - var(--head));min-height:calc(100svh - var(--head));padding:22px 0 84px;display:grid;grid-template-columns:minmax(0,1fr) fit-content(45%);align-content:start;gap:6px}
 .scroll .work img{width:100%;height:auto}
-.scroll .cap{align-self:end}
+/* the information stays in view beside a painting that is taller than the screen, then rests at its lower edge */
+.scroll .cap{align-self:end;position:sticky;bottom:84px}
+.down{position:absolute;left:0;top:100%;margin-top:14px;padding:6px 10px 10px 0;line-height:0}
+.grid .down,.work:last-child .down{display:none}
+#spill{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;opacity:0;transition:opacity .7s}#spill.on{opacity:1}
 /* paintings: grid, to scale */
 .grid{container-type:inline-size}
 .grid .in{--u:max((100cqw - 158px)/70,6.4px);display:flex;flex-wrap:wrap;align-items:flex-end;gap:64px 26px;padding:22px 0 80px}
@@ -108,7 +111,7 @@ form button:disabled{opacity:.5}.bot{position:absolute;left:-9999px}
  .three{display:block}.side{position:static;height:auto;overflow:visible;padding-inline:16px}.mid{padding-inline:16px}.mid::before,.mid::after{display:none}
  .hd{padding-bottom:4px}.links{display:flex;flex-wrap:wrap;column-gap:20px}.links a{padding:12px 0}.side .body{padding:4px 0 0}
  .onlyphone{display:inline}#home>.about{display:none}
- .scroll .work,.scroll .work:last-child{display:block;min-height:0;padding:16px 0 40px}.scroll .cap{width:auto;padding-top:8px;display:block}
+ .scroll .work,.scroll .work:last-child{display:block;min-height:0;padding:16px 0 40px}.scroll .cap{width:auto;padding-top:8px;display:block;position:static}.down,#spill{display:none}
  .grid .in{--u:max((100cqw - 166px)/40,6.4px)}
  #research .three{display:block}#research .heads{grid-template-columns:1fr}#research .heads .hd{margin:0 16px}#research .heads .hd+.hd{display:none}#research .proj{display:flex;flex-direction:column-reverse}#research .media{padding-inline:16px}#research .txt{padding:22px 16px 0}#research .lines::before,#research .lines::after,#research .proj+.proj .media::before{display:none}#research .txt>div{position:static}
  #one,#one.pick{grid-template-columns:1fr;padding:56px 16px 24px}#one.pick{padding-bottom:150px}#close{position:absolute;left:8px;top:8px;margin:0}#big-cap{width:auto;margin:8px 0 0}#big{max-width:calc(100vw - 32px);max-height:calc(100svh - 160px);justify-self:center}#one.pick #big{max-height:calc(100svh - 290px)}
@@ -144,6 +147,7 @@ form button:disabled{opacity:.5}.bot{position:absolute;left:-9999px}
 
 <main id="colours" hidden><h1>Background colours</h1><p>Ten colours taken from each painting. Choose one to see it full screen, then pick the same number in the editor. If none of them works, click any spot on the enlarged painting to get its colour code, and paste that into the editor instead.</p>{{COLOURS}}</main>
 
+<canvas id="spill" aria-hidden="true"></canvas>
 <div id="one" role="dialog" aria-modal="true" aria-label="Enlarged image" hidden><a href="#paintings" id="close" aria-label="Back"><svg viewBox="-2 -2 68 119" width="18" height="32" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M51 0L0 63L64 115"/></svg></a><img id="big" alt=""><div class="cap" id="big-cap"></div></div>
 <div id="bar" hidden><p id="hint" role="status"></p><div id="sw"></div><button id="copy">Copy code</button></div>
 {{STRIP}}
@@ -152,7 +156,6 @@ form button:disabled{opacity:.5}.bot{position:absolute;left:-9999px}
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],D=JSON.parse($("#data").textContent),root=document.documentElement;
 const scroll=$("#works").className=="scroll",wide=()=>innerWidth>640;
-const head=()=>$("#mid .hd").offsetHeight;
 // Colours from the paintings, chosen again on every visit and every refresh:
 // each clickable word and back arrow has its own, each grey line has its own, and the headlines drift through them.
 const rgb=h=>[1,3,5].map(k=>parseInt(h.slice(k,k+2),16)),lin=v=>(v/=255)<=.04045?v/12.92:((v+.055)/1.055)**2.4,light=h=>{const[a,b,c]=rgb(h).map(lin);return .2126*a+.7152*b+.0722*c};
@@ -170,20 +173,22 @@ if(D.lines&&lively.length)for(const page of["#home","#research"]){
   m.style.setProperty("--l1",next());m.style.setProperty("--l2",next());
   $$(`${page} .hd,${page} .cv>div,${page} .proj`).forEach(e=>e.style.setProperty("--line",next()));
 }
-if(D.drift&&strong.length>2){
-  // Every headline follows the same sequence, a few steps apart, so two never match
-  const still=matchMedia("(prefers-reduced-motion:reduce)").matches,lab=CSS.supports("color","oklab(from red l a b)"),next=dealer(strong),path=Array.from({length:Math.min(9,strong.length)},next),n=path.length,step=6000;
-  for(const page of["#home","#research"])$$(`${page} h1,${page} h2`).forEach((h,k)=>{
-    const from=k*Math.max(1,n/3|0)%n;h.style.color=path[from];
-    if(!still)h.animate([...path,path[0]].map(c=>({color:lab?`oklab(from ${c} l a b)`:c})),{duration:n*step,delay:-from*step,iterations:Infinity});
-  });
+// Headlines and the down arrow drift through one sequence, a few steps apart, so two headlines never match
+const lab=h=>{const[r,g,b]=rgb(h).map(lin),l=Math.cbrt(.4122*r+.5363*g+.0815*b),m=Math.cbrt(.2119*r+.6807*g+.1074*b),n=Math.cbrt(.0883*r+.2817*g+.63*b);return[.2105*l+.7936*m-.0041*n,1.978*l-2.4286*m+.4506*n,.0259*l+.7828*m-.8087*n]};
+const unlab=([L,a,b])=>{const l=(L+.3963*a+.2158*b)**3,m=(L-.1056*a-.0639*b)**3,n=(L-.0895*a-1.2915*b)**3,f=v=>Math.round(255*Math.min(1,Math.max(0,v<=.0031308?12.92*v:1.055*v**(1/2.4)-.055)));return`rgb(${f(4.0767*l-3.3077*m+.231*n)},${f(-1.2685*l+2.6098*m-.3413*n)},${f(-.0042*l-.7034*m+1.7076*n)})`};
+if(strong.length>2){
+  const next=dealer(strong),path=Array.from({length:Math.min(12,strong.length)},next).map(lab).sort((a,b)=>Math.atan2(a[2],a[1])-Math.atan2(b[2],b[1])),n=path.length,step=3500,third=Math.max(1,n/3|0),list=[];
+  if(D.drift)for(const page of["#home","#research"])$$(`${page} h1,${page} h2`).forEach((h,k)=>list.push([h,k*third]));
+  $$(".down").forEach(b=>list.push([b,1.5]));
+  const tick=()=>{if(document.hidden)return;const t=performance.now()/step;for(const[e,o]of list){const p=(t+o)%n,k=p|0,f=p-k,a=path[k],b=path[(k+1)%n];e.style.color=unlab(a.map((v,q)=>v+(b[q]-v)*f))}};
+  tick();setInterval(tick,80);
 }
 // Scrolling always carries on in its own direction and settles on the next painting. A painting taller
-// than the screen has two resting points: its top, and its lower edge with the next one showing.
-const calm=()=>matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth";let rest=0,timer,cur=null,view="paintings";
+// than the screen has two resting points: its top and its lower edge.
+const head=()=>$("#mid .hd").offsetHeight,calm=()=>matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth";let rest=0,timer,cur=null,view="paintings";
 function points(){
-  const H=head(),peek=innerHeight*.06,P=[],w=$$(".work");
-  w.forEach((f,k)=>{const t=f.getBoundingClientRect().top+scrollY,a=t-H,n=w[k+1];P.push({y:a,k});if(n){const e=n.getBoundingClientRect().top+scrollY+22+Math.min(58,Math.max(30,peek))-innerHeight;if(e>a+24)P.push({y:e,k})}else if(f.offsetHeight>innerHeight-H+24)P.push({y:root.scrollHeight-innerHeight,k})});
+  const H=head(),P=[];
+  $$(".work").forEach((f,k)=>{const b=f.getBoundingClientRect(),a=b.top+scrollY-H,e=b.bottom+scrollY-innerHeight;P.push({y:a,k});if(e>a+24)P.push({y:e,k})});
   return P;
 }
 function settle(){
@@ -196,10 +201,7 @@ function settle(){
   rest=t;if(Math.abs(t-y)>1)scrollTo({top:t,behavior:calm()});
 }
 if("onscrollend"in window)addEventListener("scrollend",settle);else addEventListener("scroll",()=>{clearTimeout(timer);timer=setTimeout(settle,170)},{passive:true});
-// Clicking the painting that is peeking in scrolls to it instead of enlarging it
-const ahead=f=>scroll&&wide()&&f.getBoundingClientRect().top>head()+innerHeight*.4;
-const mark=()=>$$(".work").forEach(f=>f.classList.toggle("next",ahead(f)));addEventListener("scroll",mark,{passive:true});
-$("#works").addEventListener("click",e=>{const f=e.target.closest(".work");if(f&&ahead(f)){e.preventDefault();f.scrollIntoView({behavior:calm()})}});
+$("#works").addEventListener("click",e=>{const b=e.target.closest(".down");if(!b)return;const n=b.closest(".work").nextElementSibling;if(n){rest=Math.max(0,n.getBoundingClientRect().top+scrollY-head());scrollTo({top:rest,behavior:calm()})}});
 // Enlarged view
 const lum=h=>{const v=[1,3,5].map(k=>parseInt(h.slice(k,k+2),16));return(.299*v[0]+.587*v[1]+.114*v[2])/255};
 let y={},picking=false,pick=null,ctx=null;
@@ -243,7 +245,7 @@ function go(v){
   $("#home").hidden=!names[v];$("#research").hidden=v!="artistic-research";$("#colours").hidden=v!="colours";
   if(names[v]){$$("[data-v]").forEach(s=>s.hidden=s.dataset.v!=v);$("#mid-h").textContent=names[v];$("#mid-back").hidden=v=="paintings"}
   $$("#home nav a").forEach(a=>a.getAttribute("href")=="#"+v?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
-  rest=v=="paintings"?y[v]||0:0;scrollTo(0,rest);mark();
+  rest=v=="paintings"?y[v]||0:0;scrollTo(0,rest);
 }
 addEventListener("hashchange",route);
 $$("h1 a").forEach(a=>a.addEventListener("click",()=>{y.paintings=rest=0;if(view=="paintings")scrollTo(0,0)}));
@@ -253,6 +255,55 @@ addEventListener("keydown",e=>{
   if(!picking&&n>1&&(e.key=="ArrowRight"||e.key=="ArrowLeft"))location.replace("#"+g[(i+(e.key=="ArrowRight"?1:n-1))%n]);
   if(e.key=="Tab"){const f=[$("#close"),...(picking?$$("#bar button"):[])],k=f.indexOf(document.activeElement);e.preventDefault();f[(k+(e.shiftKey?-1:1)+f.length)%f.length].focus()}
 });
+// After five seconds with one painting, its colours carry on past its edges: thin hand-drawn lines leave from
+// where two colours meet at the frame, and one colour pools over the grey line. Scrolling wipes it away.
+if(D.spill&&scroll){
+  const cv=$("#spill"),g=cv.getContext("2d"),R=(a,b)=>a+Math.random()*(b-a),ease=t=>t*t*(3-2*t);let wait,raf,clear;
+  const hum=(amp,len)=>{const w=[1,.5,.28].map((k,i)=>[amp*k,len/(1+i*1.35)*R(.8,1.2),R(0,6.28)]);return x=>w.reduce((s,[a,l,p])=>s+a*Math.sin(x/l*6.28+p),0)};
+  const stop=()=>{clearTimeout(wait);cancelAnimationFrame(raf);cv.classList.remove("on")};
+  const begin=()=>{stop();if(wide()&&!cur&&view=="paintings"&&!document.hidden)wait=setTimeout(spill,5000)};
+  // A wandering line from the frame (x0,y0) to height y1 by the time it reaches xa, then along to x2
+  function line(x0,y0,xa,y1,x2,color,at){
+    const d=Math.sign(x2-x0),N=Math.abs(x2-x0)/3|0,w=hum(3.2,R(110,190)),j=hum(.5,37),th=hum(.5,70),p=[];
+    for(let i=0;i<=N;i++){const x=x0+d*i*3,k=ease(Math.min(1,Math.abs(x-x0)/Math.max(1,Math.abs(xa-x0)))),s=Math.min(1,i/14);p.push([x,y0+(y1-y0)*k+(w(i*3)-w(0))*s*(.5+.9*Math.sin(Math.PI*k))+j(i*3)*s,Math.max(.8,1.9+th(i*3))*Math.min(1,(N-i)/16+.25)])}
+    return{at,time:Math.abs(x2-x0)/62*1000,draw(t){const n=Math.max(1,Math.round(N*(t+.035*Math.sin(t*19)*(1-t)*Math.min(1,t*6))));g.strokeStyle=color;g.lineCap=g.lineJoin="round";for(let i=1;i<=Math.min(n,N);i++){g.lineWidth=p[i][2];g.beginPath();g.moveTo(p[i-1][0],p[i-1][1]);g.lineTo(p[i][0],p[i][1]);g.stroke()}}};
+  }
+  // A pool of colour growing out of the frame between ya and yb
+  function pool(x,ya,yb,d,reach,color,at){
+    const n=46,lean=R(.35,.65),a=hum(.05,30),b=hum(.012,9),h=yb-ya;
+    return{at,time:9000,draw(t){const k=1-(1-t)**2.4;g.fillStyle=color;g.beginPath();g.moveTo(x-d,ya+h*.12*(1-k));
+      for(let i=0;i<=n;i++){const u=i/n,v=u<lean?u/lean*.5:.5+(u-lean)/(1-lean)*.5,o=Math.sin(Math.PI*v)**.5*(1+(a(i)+b(i))*Math.sin(Math.PI*u)),sag=h*.16*Math.sin(Math.PI*u)*k;g.lineTo(x+d*reach*k*Math.max(0,o),ya+h*.12*(1-k)+(h*(1-.24*(1-k)))*u+sag*.5)}
+      g.lineTo(x-d,yb-h*.12*(1-k));g.closePath();g.fill()}};
+  }
+  function spill(){
+    if(cur||view!="paintings"||!wide())return;
+    const H=head(),works=$$(".work"),f=works.find(w=>{const b=w.querySelector("img").getBoundingClientRect();return b.bottom>H+80&&b.top<innerHeight*.6});if(!f)return;
+    const id=f.querySelector("a").getAttribute("href").slice(1),E=D.works[id]?.edges;if(!E)return;
+    const B=f.querySelector("img").getBoundingClientRect(),C=f.querySelector(".cap").getBoundingClientRect(),M=$("#mid").getBoundingClientRect(),top=Math.max(H+30,B.top+12),low=Math.min(innerHeight-24,B.bottom-12);
+    const text=q=>{const e=$(q),r=document.createRange();r.selectNodeContents(e);return r.getBoundingClientRect()},About=text("aside .body"),Menu=text("#home nav"),gap=parseFloat(getComputedStyle($("#mid")).paddingLeft);
+    const good=c=>contrast(c,"#fffff8")>=1.45,sharp=c=>Math.max(...rgb(c))-Math.min(...rgb(c));
+    // Where two colours meet on each edge, as screen positions
+    const seams=s=>E[s].slice(1).map((q,i)=>{const p=E[s][i],c=[p[2],q[2]].filter(good).sort((a,b)=>sharp(b)-sharp(a))[0];return c&&{y:B.top+B.height*q[0],c}}).filter(q=>q&&q.y>top&&q.y<low);
+    const acts=[],taken=[],free=(y,m)=>taken.every(t=>Math.abs(t-y)>m);
+    // right: the first line runs just under the About text, the second wherever there is room below it
+    const floor=About.bottom+9,right=seams(1).filter(q=>q.y<C.top-12).sort((a,b)=>Math.abs(a.y-floor)-Math.abs(b.y-floor)+R(-60,60));
+    const second=right.slice(1).find(q=>q.c!=right[0].c&&Math.abs(q.y-right[0].y)>36);[right[0],second].filter(Boolean).forEach((q,k)=>{
+      let y1=k?Math.max(floor+R(34,90),q.y+R(-50,40)):floor;
+      if(y1>C.top-14&&q.y<C.top){acts.push(line(B.right-1,q.y,M.right,Math.min(q.y+R(-30,20),C.top-14),M.right+gap*.8,q.c,k*5200));return}
+      y1=Math.min(y1,innerHeight-50);acts.push(line(B.right-1,q.y,M.right+2,y1,k?M.right+(innerWidth-M.right)*R(.45,.8):innerWidth-gap,q.c,k*5200));
+    });
+    // left: one pool over the grey line, then one line into the empty part of the column
+    const pools=E[0].map(([a,b,c])=>({a:B.top+B.height*a,b:B.top+B.height*b,c})).map(q=>({...q,a:Math.max(q.a,top),b:Math.min(q.b,low)})).filter(q=>q.b-q.a>26&&good(q.c)&&q.a>Menu.bottom+10).sort((a,b)=>sharp(b.c)-sharp(a.c)+R(-50,50));
+    if(pools[0]){const q=pools[0],h=Math.min(q.b-q.a,R(58,96)),y=R(q.a,q.b-h);taken.push(y+h/2);acts.push(pool(B.left+1,y,y+h,-1,Math.min(gap+R(26,46),M.left*.4),q.c,1800))}
+    const left=seams(0).filter(q=>free(q.y,80)).sort(()=>R(-1,1))[0];
+    if(left)acts.push(line(B.left+1,left.y,M.left-2,Math.max(Menu.bottom+26,left.y+R(-40,40)),gap+(M.left-gap)*R(.1,.45),left.c,7600));
+    if(!acts.length)return;
+    clearTimeout(clear);const q=Math.min(2,devicePixelRatio||1);cv.width=innerWidth*q;cv.height=innerHeight*q;const still=calm()=="auto",t0=performance.now(),end=Math.max(...acts.map(a=>a.at+a.time));
+    cv.classList.add("on");
+    (function frame(now){const t=still?end:(now??t0)-t0;g.setTransform(q,0,0,q,0,0);g.clearRect(0,0,innerWidth,innerHeight);for(const a of acts)if(t>=a.at)a.draw(Math.min(1,(t-a.at)/a.time));if(t<end)raf=requestAnimationFrame(frame)})();
+  }
+  addEventListener("scroll",begin,{passive:true});addEventListener("resize",begin);addEventListener("hashchange",()=>setTimeout(begin,60));document.addEventListener("visibilitychange",begin);begin();
+}
 // Contact form
 $("#form").onsubmit=async e=>{
   e.preventDefault();const f=e.target,s=$("#sent"),b=$("#send");
@@ -264,7 +315,7 @@ $("#form").onsubmit=async e=>{
   }catch(_){s.textContent="Sorry, your message didn't send. Please try again in a moment."}
   b.disabled=false;
 };
-route();mark();
+route();
 }
 </script>
 </body>
