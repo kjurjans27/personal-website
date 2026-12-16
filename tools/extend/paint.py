@@ -147,9 +147,12 @@ for f,a,b in [(.2,0,1),(.45,0,.6),(.45,.5,1),(.68,0,.5),(.68,.4,1),(.9,0,.55),(.
     t=brush(L2,np.array(sub(ring(f),a,b)),24,t,.3+abs(b-a)*.28,lw)+rng.uniform(.04,.14)
 L2=fill(L2,L1<INF,.2);L2[L1>=INF]=INF
 GL=underpaint(left,70,40)
-tdots=float(tF[side&(tF<INF)].max());total=float(max(t,tdots,endtop)+.4);Q=9.6/(max(t,tdots,endtop)+.2)
+# the pool on the left waits until every dot is in, and half a second more
+tdots=float(tF[side&(tF<INF)].max());Q=9.6/(tdots+.2)
 for M in (tG,tF,L1,L2):M[M<INF]*=Q
-total*=Q;print('total',round(total,1),'dots end',round(tdots*Q,1),'left',round(t0L*Q,1),'to',round(t*Q,1))
+first=float(min(L1.min(),L2.min()));wait_=tdots*Q+.5-first
+for M in (L1,L2):M[M<INF]+=wait_
+total=float(max(L1[L1<INF].max(),L2[L2<INF].max())+.2);print('total',round(total,1),'dots end',round(tdots*Q,2),'left from',round(first+wait_,2))
 if __name__=='__main__':
     out={'top':pack('top',F,G,tG,tF,eT,[x0/w,-up/h,W/w,up/h],total),'left':pack('left',left,GL,L1,L2,eL,[-LW/w,y0/h,LW/w,LH/h],total)}
     json.dump(list(out.values()),open('fountain.json','w'))
