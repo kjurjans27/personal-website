@@ -44,13 +44,18 @@ h1 a{text-decoration:none}
 .work a{display:block;flex:none}
 .cap{font-size:var(--f-info)}.cap i,.cap span{display:block}
 /* every painting fits the screen, together with its information and the arrow; the pair sits centred in its column */
-.scroll .work{--room:calc(100vh - var(--head) - 78px);min-height:calc(100vh - var(--head));padding:22px 0 56px;display:grid;grid-template-columns:minmax(0,calc(max(var(--room),200px)*var(--r))) fit-content(45%);justify-content:center;align-content:start;gap:6px}
+.scroll .work{--room:calc(100vh - var(--head) - 78px);min-height:calc(100vh - var(--head));padding:22px 0 15px;display:grid;grid-template-columns:minmax(0,calc(max(var(--room),200px)*var(--r))) fit-content(45%);justify-content:center;align-content:start;gap:6px}
 @supports(height:100svh){.scroll .work{--room:calc(100svh - var(--head) - 78px);min-height:calc(100svh - var(--head))}}
 .scroll .work img{width:100%;height:auto}
 .scroll .cap{align-self:end;position:relative}
-.down{position:absolute;left:50%;transform:translateX(-50%);top:100%;margin-top:4px;padding:12px 16px;line-height:0}.down svg{width:17px;height:10px}
+/* the arrow sits under the painting, in the middle of the column, and dips a little now and then until the visitor has scrolled */
+.down{grid-column:1/-1;justify-self:center;padding:8px 22px;line-height:0}.down svg{width:34px;height:19px;overflow:visible}
+@keyframes dip{0%,52%,100%{transform:none}62%{transform:translateY(7px)}72%{transform:none}82%{transform:translateY(5px)}92%{transform:none}}
+.down svg{animation:dip 4.2s ease-in-out 2s infinite!important}.scrolled .down svg{animation:none!important}
+.work a.open{display:flex;align-items:center;gap:5px;width:max-content;text-decoration:none;margin-bottom:1.22em;padding:4px 8px 4px 0}.grid .open{display:none!important}
+.work:has(>a:hover) .open{color:var(--hue,currentColor)}
 /* a landscape painting has its information underneath, lined up on its right side */
-@media(min-width:641px){.scroll .wide{--under:calc(5.6*var(--f-info) + 8px);grid-template-columns:min(100%,max(var(--room) - var(--under),200px)*var(--r));justify-items:end;gap:8px}.scroll .wide>a{width:100%}.scroll .wide .cap{text-align:right}}
+@media(min-width:641px){.scroll .wide{--under:calc(5.6*var(--f-info) + 8px);grid-template-columns:min(100%,max(var(--room) - var(--under),200px)*var(--r));gap:8px}.scroll .wide>a{width:100%}.scroll .wide .cap,.scroll .wide .down{grid-area:2/1}.scroll .wide .cap{align-self:start;text-align:right}.scroll .wide .open{position:absolute;left:0;top:-4px;margin:0}.scroll .wide .down{align-self:start;z-index:1}}
 .grid .down,.work:last-child .down{display:none}
 #spill{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;opacity:0;transition:opacity .7s}#spill.on{opacity:1}
 /* paintings: grid, to scale */
@@ -113,7 +118,7 @@ form button:disabled{opacity:.5}.bot{position:absolute;left:-9999px}
  .three{display:block}.side{position:static;height:auto;overflow:visible;padding-inline:16px}.mid{padding-inline:16px}.mid::before,.mid::after{display:none}
  .hd{padding-bottom:4px}.links{display:flex;flex-wrap:wrap;column-gap:20px}.links a{padding:12px 0}.side .body{padding:4px 0 0}
  .onlyphone{display:inline}#home>.about{display:none}
- .scroll .work,.scroll .work:last-child{display:block;min-height:0;padding:16px 0 40px}.scroll .cap{width:auto;padding-top:8px;display:block}.down,#spill{display:none}
+ .scroll .work,.scroll .work:last-child{display:block;min-height:0;padding:16px 0 40px}.scroll .cap{width:auto;padding-top:8px;display:block}.work a.open{position:absolute;right:0;top:0;margin:0;padding:8px 0 12px 12px}.down,#spill{display:none}
  .grid .in{--u:max((100cqw - 166px)/40,6.4px)}
  #research .three{display:block}#research .heads{grid-template-columns:1fr}#research .heads .hd{margin:0 16px}#research .heads .hd+.hd{display:none}#research .proj{display:flex;flex-direction:column-reverse}#research .media{padding-inline:16px}#research .txt{padding:22px 16px 0}#research .lines::before,#research .lines::after,#research .proj+.proj .media::before{display:none}#research .txt>div{position:static}
  #one,#one.pick{grid-template-columns:1fr;padding:56px 16px 24px}#one.pick{padding-bottom:150px}#close{position:absolute;left:8px;top:8px;margin:0}#big-cap{width:auto;margin:8px 0 0}#big{max-width:calc(100vw - 32px);max-height:calc(100svh - 160px);justify-self:center}#one.pick #big{max-height:calc(100svh - 290px)}
@@ -168,7 +173,7 @@ const every=[...new Set(Object.values(D.pals).flat())],strong=every.filter(h=>co
 const dealer=from=>{let used=[];return()=>{let left=from.filter(h=>!used.includes(h));if(!left.length){used=[];left=from}for(let gap=110;gap>=0;gap-=15){const ok=left.filter(h=>used.every(u=>far(u,h)>=gap));if(ok.length){const c=any(ok);used.push(c);return c}}}};
 if(strong.length)for(const page of["#home","#research"]){
   const next=dealer(strong),seen={};
-  $$(`${page} h1 a,${page} .links a,${page} .rich a,${page} form button,${page} .back`).forEach(a=>{const key=a.textContent.trim().toLowerCase()||"back";a.classList.add("hue");a.style.setProperty("--hue",seen[key]??=next())});
+  $$(`${page} h1 a,${page} .links a,${page} .rich a,${page} form button,${page} .back,${page} .open`).forEach(a=>{const key=a.textContent.trim().toLowerCase()||"back";a.classList.add("hue");a.style.setProperty("--hue",seen[key]??=next())});
 }
 if(D.lines&&lively.length)for(const page of["#home","#research"]){
   const next=dealer(lively),m=$(page+" .mid,"+page+" .lines");
@@ -197,24 +202,29 @@ function settle(){
   if(!scroll||!wide()||cur||view!="paintings")return;
   const y=scrollY,d=y-rest;if(Math.abs(d)<12)return;
   const P=points(),max=root.scrollHeight-innerHeight,ahead=d>0?P.find(p=>p.y>=y-2):P.filter(p=>p.y<=y+2).pop();
-  rest=y;if(!ahead)return;
+  root.classList.add("scrolled");rest=y;if(!ahead)return;
   const back=d>0?P.filter(p=>p.y<y).pop():P.find(p=>p.y>y),inside=back&&back.k==ahead.k,t=Math.max(0,Math.min(max,ahead.y));
   if(inside&&Math.abs(t-y)>innerHeight*.25)return; // still looking down a tall painting: stay put
   rest=t;if(Math.abs(t-y)>1)scrollTo({top:t,behavior:calm()});
 }
 if("onscrollend"in window)addEventListener("scrollend",settle);else addEventListener("scroll",()=>{clearTimeout(timer);timer=setTimeout(settle,170)},{passive:true});
-$("#works").addEventListener("click",e=>{const b=e.target.closest(".down");if(!b)return;const n=b.closest(".work").nextElementSibling;if(n){rest=Math.max(0,n.getBoundingClientRect().top+scrollY-head());scrollTo({top:rest,behavior:calm()})}});
+$("#works").addEventListener("click",e=>{const b=e.target.closest(".down");if(!b)return;const n=b.closest(".work").nextElementSibling;root.classList.add("scrolled");if(n){rest=Math.max(0,n.getBoundingClientRect().top+scrollY-head());scrollTo({top:rest,behavior:calm()})}});
 // Enlarged view
 const lum=h=>{const v=[1,3,5].map(k=>parseInt(h.slice(k,k+2),16));return(.299*v[0]+.587*v[1]+.114*v[2])/255};
-let y={},picking=false,pick=null,ctx=null;
+let y={},byItself=false,picking=false,pick=null,ctx=null;
 function ground(c){const o=$("#one");o.style.backgroundColor=c;o.style.color=lum(c)>.5?"#0b0b0b":"#fffff8";const ok=every.filter(h=>contrast(h,c)>=3&&vivid(h,60));$("#close").classList.add("hue");$("#close").style.setProperty("--hue",ok.length?any(ok):"currentColor")}
-async function openOne(id){
+async function openOne(id,slow){
   const p=D.works[id],b=$("#big"),t0=$(`#${view=="colours"?"colours":view=="artistic-research"?"research":"works"} a[href="#${id}"] img`),from=t0?.getBoundingClientRect(),first=$("#one").hidden;
   cur=id;picking=view=="colours";document.body.classList.add("zoom");root.style.overflow="hidden";
   b.src=p.src;b.width=p.w;b.height=p.h;b.alt=p.t;$("#big-cap").innerHTML=p.cap||"";$("#close").href="#"+(picking?"colours":p.back);$("#one").classList.toggle("pick",picking);$("#one").hidden=false;
   if(picking){bar(pick||p.bg);sampler(id)}else{$("#bar").hidden=true;ground(p.bg)}
   $("#close").focus({preventScroll:true,focusVisible:false});
-  if(first&&from?.width&&!matchMedia("(prefers-reduced-motion:reduce)").matches){try{await b.decode()}catch(e){}if(cur!=id)return;const t=b.getBoundingClientRect();b.animate([{transformOrigin:"0 0",transform:`translate(${from.left-t.left}px,${from.top-t.top}px) scale(${from.width/t.width})`},{transformOrigin:"0 0",transform:"none"}],{duration:450,easing:"cubic-bezier(.2,.7,.2,1)"})}
+  if(!first||!from?.width)return;
+  // the painting grows from where it hangs while its colour fills the screen; visitors who ask for less motion get a fade
+  const o=$("#one"),time=slow?1500:550,ease=slow?"cubic-bezier(.45,.05,.2,1)":"cubic-bezier(.2,.7,.2,1)",fade=(e,d=0)=>e.animate([{opacity:0},{opacity:1}],{duration:time-d,delay:d,fill:"backwards",easing:"ease"});
+  if(calm()=="auto"){fade(o);return}
+  o.animate([{backgroundColor:"rgba(255,255,248,0)"},{backgroundColor:p.bg}],{duration:time,easing:ease});fade($("#close"),time*.6);fade($("#big-cap"),time*.6);
+  try{await b.decode()}catch(e){}if(cur!=id)return;t0.style.visibility="hidden";setTimeout(()=>t0.style.visibility="",time);const t=b.getBoundingClientRect();b.animate([{transformOrigin:"0 0",transform:`translate(${from.left-t.left}px,${from.top-t.top}px) scale(${from.width/t.width})`},{transformOrigin:"0 0",transform:"none"}],{duration:time,easing:ease});
 }
 // Choosing colours (only when opened from the colour page)
 function bar(c){
@@ -235,7 +245,7 @@ $("#big").onclick=e=>{if(!picking||!ctx)return;const r=e.target.getBoundingClien
 const names={paintings:"Paintings",contact:"Contact",cv:"CV",about:"About"};
 function route(){
   const h=decodeURIComponent(location.hash.slice(1));
-  if(D.works[h]){if(view!="colours"){const v=D.works[h].back;if(v!=view)go(v)}openOne(h);return}
+  if(D.works[h]){if(view!="colours"){const v=D.works[h].back;if(v!=view)go(v)}openOne(h,byItself);byItself=false;return}
   const was=cur;cur=null;pick=null;$("#one").hidden=$("#bar").hidden=true;document.body.classList.remove("zoom");root.style.overflow="";
   const proj=/^project-/.test(h)&&document.getElementById(h),v=proj||h=="artistic-research"?"artistic-research":h=="colours"||names[h]?h:"paintings";
   if(v!=view)go(v);
@@ -268,7 +278,12 @@ if(D.spill&&scroll){
   {const n=new Float32Array(T*T).map(Math.random);for(let y=0;y<T;y++)for(let x=0;x<T;x++){const q=(a,b)=>n[((y+b)%T)*T+(x+a)%T];tooth[y*T+x]=.5*q(0,0)+.25*(q(1,0)+q(0,1))}}
   const low=(x,y)=>tooth[((y*1.9|0)%T+T)%T*T+((x*1.9|0)%T+T)%T];
   const tint=(h,d)=>`rgb(${rgb(h).map(v=>Math.max(0,Math.min(255,v+d|0)))})`;
-  const stop=()=>{clearTimeout(wait);cancelAnimationFrame(raf);cv.classList.remove("on")};
+  // If chosen in the settings: once the lines are drawn and the visitor has been still for a moment, the painting opens by itself, once per visit
+  const shown=new Set();let still=0,later;for(const n of["pointermove","pointerdown","keydown","wheel","touchstart"])addEventListener(n,()=>still=performance.now(),{passive:true});
+  const enlarge=f=>{const id=f.querySelector("a").getAttribute("href").slice(1);if(shown.has(id))return;const go=()=>{
+    const quiet=performance.now()-still;if(quiet<2500){later=setTimeout(go,2600-quiet);return}
+    if(cur||view!="paintings"||document.hidden)return;shown.add(id);byItself=true;location.hash=id};later=setTimeout(go,2000)};
+  const stop=()=>{clearTimeout(wait);clearTimeout(later);cancelAnimationFrame(raf);cv.classList.remove("on")};
   const begin=()=>{stop();if(wide()&&!cur&&view=="paintings"&&!document.hidden)wait=setTimeout(spill,5000)};
   const inside=(b,x,y,m)=>x>b.left-m&&x<b.right+m&&y>b.top-m&&y<b.bottom+m;
   // The path of one line: it leaves at the painting's own angle, then wanders off in long uneven curves with a personality of its own.
@@ -321,9 +336,9 @@ if(D.spill&&scroll){
     const H=head(),W=root.clientWidth,V=innerHeight,f=$$(".work").find(w=>{const b=w.querySelector("img").getBoundingClientRect();return b.bottom>H+80&&b.top<V*.6});if(!f)return;
     const S=D.works[f.querySelector("a").getAttribute("href").slice(1)]?.seams;if(!S)return;
     const text=q=>{const e=typeof q=="string"?$(q):q,r=document.createRange();r.selectNodeContents(e);return r.getBoundingClientRect()},B=f.querySelector("img").getBoundingClientRect(),cap=f.querySelector(".cap"),gap=parseFloat(getComputedStyle($("#mid")).paddingLeft);
-    const C=text(cap),down=cap.querySelector(".down").getBoundingClientRect(),paras=$$("aside .body p").map(text).filter(b=>b.width);
+    const info=[...cap.querySelectorAll("i,span,.open")].map(text).filter(b=>b.width),down=f.querySelector(".down svg").getBoundingClientRect(),paras=$$("aside .body p").map(text).filter(b=>b.width);
     // what a line may never touch: the painting itself, the paragraphs, the menu, the information and the arrow
-    const walls=[B,...paras,text("#home nav"),{left:Math.min(C.left,down.left||C.left),right:Math.max(C.right,down.right),top:C.top,bottom:Math.max(C.bottom,down.bottom)}];
+    const walls=[B,...paras,text("#home nav"),...info,...(down.width?[down]:[])];
     const gaps=paras.slice(1).map((b,i)=>({left:b.left,y:(b.top+paras[i].bottom)/2,room:b.top-paras[i].bottom})).filter(q=>q.room>8);
     const box={left:-8,right:W+8,top:H+14,bottom:V+8},apart=Math.max(40,B.height*.09),cost=[0,0,.7,2.2,.4],P2=Math.PI/2;
     const all=[0,1,2].map(side=>(S[side]||[]).map(([y,m,s,c,k,d])=>({side,c,k:cost[k]+Math.max(0,60-d)*.035,
@@ -358,11 +373,11 @@ if(D.spill&&scroll){
     };
     for(const step of mixes){const t=performance.now();let good=0;for(let n=0;n<6000&&good<14&&performance.now()-t<70;n++)good+=attempt(any(step));if(best)break}
     if(!best)return;
-    // each line waits its turn and takes its own time, between two and six seconds
-    let at=0;const acts=mixed(best.made).map((l,k)=>{if(k)at+=R(900,2900);return pull(l.p,l.c,l.w,at,Math.min(6000,Math.max(2000,l.p.length*R(11,19))))});
+    // each line sets off half a second to a second after the one before, and takes its own time, between two and six seconds
+    let at=0;const acts=mixed(best.made).map((l,k)=>{if(k)at+=R(500,1000);return pull(l.p,l.c,l.w,at,Math.min(6000,Math.max(2000,l.p.length*R(11,19))))});
     const q=Math.min(2,devicePixelRatio||1),end=Math.max(...acts.map(a=>a.at+a.time)),t0=performance.now();
     cv.width=W*q;cv.height=V*q;g.setTransform(q,0,0,q,0,0);cv.classList.add("on");cv.made=best.made;
-    (function frame(){const t=performance.now()-t0;for(const a of acts)if(t>=a.at)a.draw(Math.min(1,(t-a.at)/a.time));if(t<end)raf=requestAnimationFrame(frame)})();
+    (function frame(){const t=performance.now()-t0;for(const a of acts)if(t>=a.at)a.draw(Math.min(1,(t-a.at)/a.time));if(t<end)raf=requestAnimationFrame(frame);else if(D.auto)enlarge(f)})();
   }
   addEventListener("scroll",begin,{passive:true});addEventListener("resize",begin);addEventListener("hashchange",()=>setTimeout(begin,60));document.addEventListener("visibilitychange",begin);begin();
 }

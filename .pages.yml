@@ -150,6 +150,7 @@ content:
       - { name: moving_headlines, label: Headlines drift through colours, type: boolean, default: true, description: Turn off to keep the headlines black. }
       - { name: coloured_lines, label: Coloured lines, type: boolean, default: false, description: 'Each line takes a colour from the paintings. Off keeps them light grey.' }
       - { name: spill, label: Paintings spill past their edges, type: boolean, default: true, description: 'After five seconds with one painting, its colours run into the sections beside it.' }
+      - { name: open_by_itself, label: Paintings open by themselves, type: boolean, default: false, description: 'When the lines are finished and the visitor is not doing anything, the painting grows to its enlarged view. Once per painting on each visit.' }
       - { name: instagram, label: Instagram, type: string, description: 'Your handle, such as @name. The link appears once this is filled in.' }
       - { name: contact_key, label: Contact form access key, type: string, description: From web3forms.com. Messages go to the email address you used there. }
       - { name: address, label: Website address, type: string, description: 'Your domain, once it is connected. Used for link previews.' }

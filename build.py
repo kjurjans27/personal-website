@@ -310,7 +310,8 @@ def ground(item, pal, where):
     return pal[n - 1], n
 
 
-DOWN = ('<button class="down" aria-label="Next painting"><svg viewBox="-2 -2 119 68" width="34" height="19" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true">'
+OPEN = '<a class="open hue" href="#{}"><svg viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M6.3.6L5.9 11.5M.5 6.2L11.6 5.8"/></svg>enlarge</a>'
+DOWN = ('<button class="down" aria-label="Next painting"><svg viewBox="-2 -2 119 68" width="34" height="19" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">'
         '<path vector-effect="non-scaling-stroke" d="M115 0L52 64L0 13"/></svg></button>')
 
 
@@ -361,7 +362,7 @@ def main():
         cap = "".join(c if c.startswith("<i>") else f"<span>{c}</span>" for c in cap if c)
         size = w or 30
         cards.append(f'<figure class="work{" wide" if pic["w"] > pic["h"] * 1.05 else ""}" style="--w:{fmt(size)};--r:{pic["w"] / pic["h"]:.4f}"><a href="#{i}" aria-label="Enlarge {title}">'
-                     f'{img(pic, title, "(max-width:640px) 100vw, 50vw", len(cards) > 1)}</a><figcaption class="cap">{cap}{DOWN}</figcaption></figure>')
+                     f'{img(pic, title, "(max-width:640px) 100vw, 50vw", len(cards) > 1)}</a><figcaption class="cap">{OPEN.format(i)}{cap}</figcaption>{DOWN}</figure>')
         data[i] = {"src": pic["src"], "w": pic["w"], "h": pic["h"], "t": html.unescape(title), "cap": cap, "bg": bg, "back": "paintings", "seams": seams(pic["im"])}
         thumbs[i] = thumb(pic["im"]); ids.append(i)
         rows.append((i, title, pic, pal, n, bg))
@@ -450,7 +451,7 @@ def main():
         "LAYOUT": "grid" if grid else "scroll", "WORKS": f'<div class="in">{"".join(cards)}</div>' if grid else "".join(cards),
         "PLIST": "".join(plist), "PROJECTS": "".join(projs), "COLOURS": sw, "STRIP": strip,
         "OG": f'<meta property="og:image" content="{esc((link(st.get("address")).rstrip("/") + "/") if link(st.get("address")) else "")}{data[groups[0][0]]["src"]}">' if groups[0] else "",
-        "DATA": js({"works": data, "groups": groups, "pals": pals, "key": str(st.get("contact_key") or "").strip(), "lines": st.get("coloured_lines", False) is True, "spill": st.get("spill", True) is not False, "drift": st.get("moving_headlines", True) is not False, "name": html.unescape(name)}),
+        "DATA": js({"works": data, "groups": groups, "pals": pals, "key": str(st.get("contact_key") or "").strip(), "lines": st.get("coloured_lines", False) is True, "spill": st.get("spill", True) is not False, "auto": PREVIEW or st.get("open_by_itself", False) is True, "drift": st.get("moving_headlines", True) is not False, "name": html.unescape(name)}),
     }.items():
         page = page.replace("{{" + k + "}}", v)
     (OUT / "index.html").write_text(page, "utf-8")
