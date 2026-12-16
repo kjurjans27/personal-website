@@ -1,0 +1,12 @@
+{
+  "_about": "Hand-made transformations, one entry per painting image. Points are fractions of the painting's width and height; anything below 0 or above 1 lies outside the canvas. from = the part of the painting whose colours and brushwork are carried on.",
+  "_preview_only": ["fountain-of-collapsed-time.jpg"],
+  "fountain-of-collapsed-time.jpg": [
+    { "edge": "top", "brush": "dots", "from": [0.262, 0.001, 0.33, 0.031],
+      "points": [[0.236, 0], [0.25, -0.009], [0.273, -0.018], [0.286, -0.028], [0.3, -0.038], [0.322, -0.048], [0.34, -0.058], [0.356, -0.068], [0.396, -0.078], [0.45, -0.083], [0.52, -0.085], [0.602, -0.081], [0.602, 0]] },
+    { "edge": "top", "brush": "water", "from": [0.606, 0, 0.17, 0.084],
+      "points": [[0.602, 0], [0.602, -0.081], [0.64, -0.075], [0.671, -0.067], [0.692, -0.057], [0.707, -0.047], [0.717, -0.037], [0.728, -0.027], [0.75, -0.018], [0.772, -0.008], [0.787, 0]] },
+    { "edge": "left", "brush": "water", "from": [0.005, 0.862, 0.14, 0.055],
+      "points": [[0, 0.859], [-0.012, 0.863], [-0.026, 0.869], [-0.039, 0.875], [-0.047, 0.882], [-0.049, 0.889], [-0.043, 0.897], [-0.03, 0.904], [-0.018, 0.911], [-0.007, 0.917], [0, 0.921]] }
+  ]
+}

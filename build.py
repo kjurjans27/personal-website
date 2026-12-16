@@ -313,7 +313,22 @@ def ground(item, pal, where):
 OPEN = '<a class="open hue" href="#{}" aria-label="Enlarge"><svg viewBox="0 0 12 12" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M6.3.6L5.9 11.5M.5 6.2L11.6 5.8"/></svg></a>'
 DOWN = ('<button class="down" aria-label="Next painting"><svg viewBox="-2 -2 119 68" width="34" height="19" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">'
         '<path vector-effect="non-scaling-stroke" d="M115 0L52 64L0 13"/></svg><span class="n">{} / {}</span></button>')
-LAST = '<div class="down"><span class="n">{} / {}</span></div>'
+LAST = ('<button class="down up" aria-label="Back to the first painting"><svg viewBox="-2 -2 119 68" width="34" height="19" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">'
+        '<path vector-effect="non-scaling-stroke" d="M115 64L52 0L0 51"/></svg><span class="n">{} / {}</span></button>')
+
+
+def extensions(image, im):
+    """The hand-made transformation for a painting, if it has one, with the paint it continues from."""
+    every, name = load("extensions"), str(image or "").rsplit("/", 1)[-1]
+    shapes = [] if name in every.get("_preview_only", []) and not PREVIEW else every.get(name) or []
+    out = []
+    for s in shapes:
+        x, y, w, h = s["from"]
+        c = im.crop((round(x * im.width), round(y * im.height), round((x + w) * im.width), round((y + h) * im.height))).convert("RGB")
+        c.thumbnail((420, 420))
+        f = io.BytesIO(); c.save(f, "JPEG", quality=86)
+        out.append({**s, "paint": "data:image/jpeg;base64," + base64.b64encode(f.getvalue()).decode()})
+    return out
 
 
 def num(v):
@@ -364,7 +379,7 @@ def main():
         size = w or 30
         cards.append(f'<figure class="work{" wide" if pic["w"] > pic["h"] * 1.05 else ""}" style="--w:{fmt(size)};--r:{pic["w"] / pic["h"]:.4f}"><a href="#{i}" aria-label="Enlarge {title}">'
                      f'{img(pic, title, "(max-width:640px) 100vw, 50vw", len(cards) > 1)}</a><figcaption class="cap">{OPEN.format(i)}{cap}</figcaption>@@</figure>')
-        data[i] = {"src": pic["src"], "w": pic["w"], "h": pic["h"], "t": html.unescape(title), "cap": cap, "bg": bg, "back": "paintings", "seams": seams(pic["im"])}
+        data[i] = {"src": pic["src"], "w": pic["w"], "h": pic["h"], "t": html.unescape(title), "cap": cap, "bg": bg, "back": "paintings", "seams": seams(pic["im"]), "grow": extensions(p.get("image"), pic["im"])}
         thumbs[i] = thumb(pic["im"]); ids.append(i)
         rows.append((i, title, pic, pal, n, bg))
     groups.append(ids)
