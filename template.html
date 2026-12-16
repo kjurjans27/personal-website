@@ -364,15 +364,16 @@ if(D.spill&&scroll){
         const k=Math.max(2,U*.04|0);let s_=o;for(let n=0;n<3;n++){const c=[[0,0]];for(const v of s_){const w=c[c.length-1];c.push([w[0]+v[0],w[1]+v[1]])}s_=s_.map((v,i)=>{const m=Math.min(k,i,s_.length-1-i),a=c[i-m],b=c[i+m+1],z=2*m+1;return[(b[0]-a[0])/z,(b[1]-a[1])/z]})}
         return s_.map((v,i)=>{const e=Math.min(1,Math.max(0,i-12)/40);return[v[0]+(wx(i)*.7+tx(i)*.3)*e,v[1]+(wy(i)*.7+tx(i+500)*.3)*e,0]});
       }
-      // steps as uneven as the painting's, with longer runs; every rise drops straight down; edges stay sharp, so every straight is a stroke of its own
+      // steps more uneven than the painting's: mostly long runs, now and then a short or a very long one, and no step like the one before; every rise drops straight down; edges stay sharp, so every straight is a stroke of its own
+      const vary=(sizes,last)=>{let v;do v=R(...any(sizes));while(Math.abs(Math.log(v/last))<.2);return v};let up=.066,run=.05;
       x-=U*l.first;go(x,y);
-      while(x>-20&&y<V+20){y+=U*any(l.rise)*R(.9,1.1);go(x,y);x-=U*R(...l.run);y+=U*R(-l.tilt,l.tilt);go(x,y)}
+      while(x>-20&&y<V+20){y+=U*(up=vary(l.rises,up));go(x,y);x-=U*(run=vary(l.runs,run));y+=U*R(-l.tilt,l.tilt);go(x,y)}
       for(let i=0;i<p.length-1;i++){const[a,b]=[p[i],p[i+1]],L=Math.hypot(b[0]-a[0],b[1]-a[1]),u=[(b[0]-a[0])/L,(b[1]-a[1])/L],bow=i%2?R(-.35,.35):R(-.9,.9),far=W*.42;
         for(let d=i?-far:0;d<L+far;d++){const n=o.length,e=Math.min(1,n/12),q=bow*Math.sin(Math.PI*Math.max(0,Math.min(1,d/L)));o.push([a[0]+u[0]*d-u[1]*q+tx(n)*.28*e,a[1]+u[1]*d+u[0]*q+tx(n+500)*.28*e,i])}}
       return o;
     };
     const work=lines.map(l=>{
-      const brow=B.top+l.at*B.height+.3,W=Math.max(2,U*l.width),whole=route(l,W),gone=whole.findIndex(v=>v[0]<-6||v[1]>V+6),p=gone<0?whole:whole.slice(0,gone+1),N=p.length-1,lean_=uneven(9,45),body=uneven(35,150),each=[],press=i=>Math.max(.45,Math.min(1.75,Math.exp(.3*lean_(i)+.3*body(i)+(each[p[i][2]]??=R(-.22,.22))))),cols=l.paint,hue=loose(40,220),dry=uneven(12,75);
+      const brow=B.top+l.at*B.height+.3,W=Math.max(2,U*l.width),whole=route(l,W),gone=whole.findIndex(v=>v[0]<-6||v[1]>V+6),p=gone<0?whole:whole.slice(0,gone+1),N=p.length-1,lean_=uneven(8,48),body=loose(24,210),weigh=loose(90,480),each=[],press=i=>Math.max(.36,Math.min(1.95,Math.exp(.32*lean_(i)+.46*body(i)+.22*weigh(i)+(each[p[i][2]]??=R(-.34,.34))*(l.draw=="stairs")))),cols=l.paint,hue=loose(40,220),dry=uneven(12,75);
       // when the hand reaches each point: it eases in and out of every straight, and rests a moment wherever it has to change direction
       const pace=U*(l.draw=="stairs"?.225:.34),when=[0];
       for(let i=0,c=0;i<=N;){let j=i;while(j<N&&p[j+1][2]==p[i][2])j++;const n=j-i+1,T=n/pace*R(.88,1.16),slow=uneven(18,70),w=[];let z=0;
