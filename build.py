@@ -3,7 +3,7 @@ It runs by itself on GitHub every time something is saved. Nothing here needs ed
 import base64, html, io, json, pathlib, re, shutil, sys, unicodedata
 import markdown
 import numpy as np
-from PIL import Image, ImageCms, ImageOps
+from PIL import Image, ImageCms, ImageFilter, ImageOps
 
 ROOT = pathlib.Path(__file__).parent
 OUT = ROOT / "_site"
@@ -137,25 +137,58 @@ def ten(images):
     return ["#%02x%02x%02x" % tuple(int(round(v)) for v in cols[i][2]) for i in pick]
 
 
-def edges(im):
-    """The runs of colour down the left and right edges, so the page can carry them past the frame."""
-    n, out = 160, []
-    t = np.asarray(im.resize((100, n), Image.BOX), float)
-    for strip in (t[:, :2].mean(1), t[:, -2:].mean(1)):
-        lab = to_lab(strip)
-        runs = [[k, k + 1, lab[k].copy()] for k in range(n)]
+def seams(im):
+    """Where two colours meet on the left and right edges, and the angle that meeting line has inside the painting."""
+    W = 420
+    H = max(60, round(W * im.height / im.width))
+    a = np.asarray(im.resize((W, H), Image.LANCZOS).filter(ImageFilter.MedianFilter(5)).filter(ImageFilter.GaussianBlur(1.2)), float)
+    lab = to_lab(a.reshape(-1, 3)).reshape(H, W, 3)
+    out = []
+    for flip in (False, True):
+        L, A = (lab[:, ::-1], a[:, ::-1]) if flip else (lab, a)
+        rows = L[:, 1:5].mean(1)
+        runs = [[k, k + 1, rows[k].copy()] for k in range(H)]
         while len(runs) > 3:
-            cost = [np.linalg.norm(a[2] - b[2]) * ((a[1] - a[0]) * (b[1] - b[0]) / (b[1] - a[0])) ** .5 for a, b in zip(runs, runs[1:])]
+            cost = [np.linalg.norm(p[2] - q[2]) * ((p[1] - p[0]) * (q[1] - q[0]) / (q[1] - p[0])) ** .5 for p, q in zip(runs, runs[1:])]
             k = int(np.argmin(cost))
-            if cost[k] > 26 and min(r[1] - r[0] for r in runs) >= 4 or cost[k] > 60:
+            if cost[k] > 48:
                 break
-            a, b = runs[k], runs.pop(k + 1)
-            la, lb = a[1] - a[0], b[1] - b[0]
-            runs[k] = [a[0], b[1], (a[2] * la + b[2] * lb) / (la + lb)]
+            p, q = runs[k], runs.pop(k + 1)
+            n, m = p[1] - p[0], q[1] - q[0]
+            runs[k] = [p[0], q[1], (p[2] * n + q[2] * m) / (n + m)]
         side = []
-        for a, b, mean in runs:
-            c = strip[a:b][np.linalg.norm(lab[a:b] - mean, axis=1).argmin()]
-            side.append([round(a / n, 3), round(b / n, 3), "#%02x%02x%02x" % tuple(int(round(v)) for v in c)])
+        for p, q in zip(runs, runs[1:]):
+            y0, r = p[1], 11
+            if y0 - r < 2 or y0 + r > H - 2 or np.linalg.norm(p[2] - q[2]) < 17:
+                continue
+            up, dn = np.median(L[max(p[0], y0 - 12):y0 - 1, 1:6].reshape(-1, 3), 0), np.median(L[y0 + 1:min(q[1], y0 + 12), 1:6].reshape(-1, 3), 0)
+            # follow the meeting line inwards, column by column
+            xs, ys, y, slope = [], [], float(y0), 0.0
+            for x in range(1, 34):
+                c = int(round(y + slope))
+                lo, hi = max(1, c - r), min(H - 1, c + r)
+                if hi - lo < 8:
+                    break
+                d = np.linalg.norm(L[lo:hi, x] - up, axis=1) - np.linalg.norm(L[lo:hi, x] - dn, axis=1)
+                t = np.concatenate([[0], np.cumsum(d)]) - np.arange(hi - lo + 1) * 0
+                score = t - (t[-1] - t) + .5 * np.abs(np.arange(lo, hi + 1) - (y + slope)) * np.abs(d).mean()
+                b = lo + int(score.argmin())
+                wrong = ((d[:b - lo] > 0).sum() + (d[b - lo:] < 0).sum()) / len(d)
+                if wrong > .3 or b in (lo, hi):
+                    break
+                xs.append(x); ys.append(b); y = b
+                if len(xs) >= 5:
+                    slope = np.polyfit(xs[-8:], ys[-8:], 1)[0]
+            if len(xs) < 9:
+                continue
+            m, c0 = np.polyfit(xs, ys, 1)
+            if np.abs(np.polyval([m, c0], xs) - ys).mean() > 2.2 or abs(m) > 2.6:
+                continue
+            cols = []
+            for z in (slice(max(p[0], y0 - 12), y0 - 1), slice(y0 + 1, min(q[1], y0 + 12))):
+                v = A[z, 1:8].reshape(-1, 3)
+                cols.append("#%02x%02x%02x" % tuple(int(round(t)) for t in v[np.abs(v - np.median(v, 0)).sum(1).argmin()]))
+            side.append([round(float(c0) / H, 4), round(float(m), 3)] + cols)
         out.append(side)
     return out
 
@@ -226,9 +259,9 @@ def main():
         cap = [f"<i>{title}</i>", esc(p.get("medium")), f"{fmt(w)} x {fmt(h)} inches" if w and h else "", esc(p.get("year"))]
         cap = "".join(c if c.startswith("<i>") else f"<span>{c}</span>" for c in cap if c)
         size = w or 30
-        cards.append(f'<figure class="work" style="--w:{fmt(size)}"><a href="#{i}" aria-label="Enlarge {title}">'
+        cards.append(f'<figure class="work{" wide" if pic["w"] > pic["h"] * 1.05 else ""}" style="--w:{fmt(size)}"><a href="#{i}" aria-label="Enlarge {title}">'
                      f'{img(pic, title, "(max-width:640px) 100vw, 50vw", len(cards) > 1)}</a><figcaption class="cap">{cap}{DOWN}</figcaption></figure>')
-        data[i] = {"src": pic["src"], "w": pic["w"], "h": pic["h"], "t": html.unescape(title), "cap": cap, "bg": bg, "back": "paintings", "edges": edges(pic["im"])}
+        data[i] = {"src": pic["src"], "w": pic["w"], "h": pic["h"], "t": html.unescape(title), "cap": cap, "bg": bg, "back": "paintings", "seams": seams(pic["im"])}
         thumbs[i] = thumb(pic["im"]); ids.append(i)
         rows.append((i, title, pic, pal, n, bg))
     groups.append(ids)
