@@ -56,7 +56,8 @@ h1 a{text-decoration:none}
 .work:has(>a:hover) .open{color:var(--hue,currentColor)}
 /* a landscape painting has its information underneath, lined up on its right side */
 @media(min-width:641px){.scroll .wide{--under:calc(5.6*var(--f-info) + 8px);grid-template-columns:min(100%,max(var(--room) - var(--under),200px)*var(--r))}.scroll .wide>a{width:100%}.scroll .wide .cap,.scroll .wide .down{grid-area:2/1}.scroll .wide .cap{align-self:start;padding-top:8px;text-align:right}.scroll .wide .open{position:absolute;left:0;top:4px;margin:0}.scroll .wide .down{z-index:1}}
-.grid .down,.work:last-child .down{display:none}
+.grid .down{display:none}div.down{height:35px}
+.down{position:relative}.down .n{position:absolute;color:var(--ink);left:calc(50% + 29px);top:50%;transform:translateY(-50%);line-height:1;font-size:var(--f-info);white-space:nowrap}div.down .n{left:50%;transform:translate(-50%,-50%)}
 #spill{position:fixed;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;opacity:0;transition:opacity .7s}#spill.on{opacity:1}
 /* paintings: grid, to scale */
 .grid{container-type:inline-size}
@@ -267,12 +268,16 @@ addEventListener("keydown",e=>{
   if(!picking&&n>1&&(e.key=="ArrowRight"||e.key=="ArrowLeft"))location.replace("#"+g[(i+(e.key=="ArrowRight"?1:n-1))%n]);
   if(e.key=="Tab"){const f=[$("#close"),...(picking?$$("#bar button"):[])],k=f.indexOf(document.activeElement);e.preventDefault();f[(k+(e.shiftKey?-1:1)+f.length)%f.length].focus()}
 });
-// After five seconds with one painting, three of its colours carry on past the frame as drawn lines, two on one side and one on
+// After a few seconds with one painting, up to three of its colours carry on past the frame as drawn lines, two on one side and one on
 // the other. Each leaves from inside its own colour, where that colour meets another at the edge, at the angle they meet at.
 if(D.spill&&scroll){
   const cv=$("#spill"),g=cv.getContext("2d"),R=(a,b)=>a+Math.random()*(b-a),mixed=a=>a.map(v=>[Math.random(),v]).sort((a,b)=>a[0]-b[0]).map(v=>v[1]);let wait,raf;
+  // How many lines each painting gets on this visit: one, two, three or none at all. Never none for the first, nor for two in a row.
+  const plan=[];{let bag=[];$$(".work").forEach((_,k)=>{if(!bag.length)bag=mixed([0,1,1,2,3]);let i=bag.findIndex((n,j)=>(n||k&&plan[k-1])&&n!==plan[k-1]);if(i<0)i=bag.findIndex(n=>n);if(i<0){plan.push(1);return}plan.push(bag.splice(i,1)[0])})}
   // Unevenness that never repeats: random heights at random distances, joined smoothly
   const uneven=(a,b)=>{const X=[0],Y=[R(-1,1)];let i=0;return d=>{while(X[X.length-1]<=d){X.push(X[X.length-1]+R(a,b));Y.push(R(-1,1))}while(X[i+1]<=d)i++;while(X[i]>d)i--;const t=(d-X[i])/(X[i+1]-X[i]);return Y[i]+(Y[i+1]-Y[i])*t*t*(3-2*t)}};
+  // The same with no rhythm at all: mostly long stretches, broken now and then by a short one
+  const loose=(a,b)=>{const X=[0],Y=[R(-1,1)];let i=0;return d=>{while(X[X.length-1]<=d){X.push(X[X.length-1]+a+(b-a)*(Math.random()<.22?R(0,.08):R(.15,1)**1.3));Y.push(Math.random()<.3?Y[Y.length-1]+R(-.2,.2):R(-1,1))}while(X[i+1]<=d)i++;while(X[i]>d)i--;const t=(d-X[i])/(X[i+1]-X[i]);return Y[i]+(Y[i+1]-Y[i])*t*t*(3-2*t)}};
   // The tooth of the surface: pastel skips its low points
   const T=251,tooth=new Float32Array(T*T);
   {const n=new Float32Array(T*T).map(Math.random);for(let y=0;y<T;y++)for(let x=0;x<T;x++){const q=(a,b)=>n[((y+b)%T)*T+(x+a)%T];tooth[y*T+x]=.5*q(0,0)+.25*(q(1,0)+q(0,1))}}
@@ -284,12 +289,12 @@ if(D.spill&&scroll){
     const quiet=performance.now()-still;if(quiet<2500){later=setTimeout(go,2600-quiet);return}
     if(cur||view!="paintings"||document.hidden)return;shown.add(id);byItself=true;location.hash=id};later=setTimeout(go,2000)};
   const stop=()=>{clearTimeout(wait);clearTimeout(later);cancelAnimationFrame(raf);cv.classList.remove("on")};
-  const begin=()=>{stop();if(wide()&&!cur&&view=="paintings"&&!document.hidden)wait=setTimeout(spill,5000)};
+  const begin=()=>{stop();if(wide()&&!cur&&view=="paintings"&&!document.hidden)wait=setTimeout(spill,6500)};
   const inside=(b,x,y,m)=>x>b.left-m&&x<b.right+m&&y>b.top-m&&y<b.bottom+m;
   // The path of one line: it leaves at the painting's own angle, then wanders off in long uneven curves with a personality of its own.
   // Null if it would run into the painting or any text.
   function path(x,y,angle,drift,walls,box,length){
-    const p=[[x,y]],wave=uneven(55,165),shake=uneven(5,17),amp=R(.6,1.15),ease=R(45,120),ramp=R(35,90);let th=angle,kick=0,slip=R(60,200);
+    const p=[[x,y]],wave=loose(70,340),shake=uneven(5,17),amp=R(.35,.8),ease=R(45,120),ramp=R(35,90);let th=angle,kick=0,slip=R(60,200);
     for(let d=0;d<length;d++){
       const want=drift+(angle-drift)*Math.exp(-d/ease)+amp*wave(d)*Math.min(1,d/ramp);
       th+=Math.max(-.04,Math.min(.04,(want-th)*.12));
@@ -313,7 +318,7 @@ if(D.spill&&scroll){
   }
   // One pull of the pastel, W pixels wide on average but swelling and thinning as the hand leans in and lets go: solid in the middle, with two ragged edges that each wander on their own
   function pull(p,color,W,at,time){
-    const N=p.length-1,swell=uneven(28,125),thin=W*R(.42,.58),thick=W*R(1.4,1.75),wide_=i=>thin+(thick-thin)*Math.pow((swell(i)+1)/2,1.25),size=uneven(9,46),press=uneven(16,90),edge=[uneven(1.5,6),uneven(1.5,6)],cols=[-16,-6,0,0,0,5,12].map(d=>tint(color,d)),b=R(.03,.06),c=R(0,6.28),lift=R(10,26);let done=0;
+    const N=p.length-1,swell=loose(22,420),drift=loose(160,700),range=R(.5,1.05),wide_=i=>W*Math.max(.38,Math.min(1.9,1+range*(.75*swell(i)+.5*drift(i)))),size=uneven(9,46),press=uneven(16,90),edge=[uneven(1.5,6),uneven(1.5,6)],cols=[-16,-6,0,0,0,5,12].map(d=>tint(color,d)),b=R(.03,.06),c=R(0,6.28),lift=R(10,26);let done=0;
     // sometimes the hand goes back over a short stretch
     const again=N>120&&Math.random()<.5?{from:N*R(.08,.5)|0,n:R(28,80)|0,off:R(.5,1)*(Math.random()<.5?-1:1)}:null;
     const mark=(i,off,w,k)=>{
@@ -333,26 +338,26 @@ if(D.spill&&scroll){
   function spill(){
     if(cur||view!="paintings"||!wide())return;
     const H=head(),W=root.clientWidth,V=innerHeight,f=$$(".work").find(w=>{const b=w.querySelector("img").getBoundingClientRect();return b.bottom>H+80&&b.top<V*.6});if(!f)return;
-    const S=D.works[f.querySelector("a").getAttribute("href").slice(1)]?.seams;if(!S)return;
+    const S=D.works[f.querySelector("a").getAttribute("href").slice(1)]?.seams,many=plan[$$(".work").indexOf(f)];if(!S||!many)return;
     const text=q=>{const e=typeof q=="string"?$(q):q,r=document.createRange();r.selectNodeContents(e);return r.getBoundingClientRect()},B=f.querySelector("img").getBoundingClientRect(),cap=f.querySelector(".cap"),gap=parseFloat(getComputedStyle($("#mid")).paddingLeft);
-    const info=[...cap.querySelectorAll("i,span,.open")].map(text).filter(b=>b.width),down=f.querySelector(".down svg").getBoundingClientRect(),paras=$$("aside .body p").map(text).filter(b=>b.width);
+    const info=[...cap.querySelectorAll("i,span,.open")].map(text).filter(b=>b.width),down=(f.querySelector(".down svg")||f.querySelector(".n")).getBoundingClientRect(),count=f.querySelector(".n").getBoundingClientRect(),paras=$$("aside .body p").map(text).filter(b=>b.width);
     // what a line may never touch: the painting itself, the headlines, the paragraphs, the menu, the information and the arrow
-    const walls=[B,...["#home h1 a","#mid-h","aside h2"].map(text),...paras,text("#home nav"),...info,...(down.width?[{left:down.left-18,right:down.right+18,top:down.top-8,bottom:down.bottom+14}]:[])];
+    const walls=[B,...["#home h1 a","#mid-h","aside h2"].map(text),...paras,text("#home nav"),...info,...(down.width?[{left:down.left-18,right:count.right+14,top:down.top-8,bottom:down.bottom+14}]:[])];
     const gaps=paras.slice(1).map((b,i)=>({left:b.left,y:(b.top+paras[i].bottom)/2,room:b.top-paras[i].bottom})).filter(q=>q.room>8);
     const box={left:-8,right:W+8,top:-8,bottom:V+8},apart=Math.max(40,B.height*.09),cost=[0,0,.7,2.2,.4],P2=Math.PI/2;
     const all=[0,1,2].map(side=>(S[side]||[]).map(([y,m,s,c,k,d])=>({side,c,k:cost[k]+Math.max(0,60-d)*.035,
       x:side==2?B.left+B.width*y+s*2:side?B.right-1:B.left+1,y:side==2?B.bottom-1:B.top+B.height*y+s*2,
       angle:side==2?Math.atan2(1,-m):side?Math.atan(-m):Math.PI+Math.atan(m)})).filter(l=>l.y>H+20&&l.y<V-20&&contrast(l.c,"#fffff8")>=1.5));
-    // Three lines, never balanced evenly, never level with each other, never touching. A landscape painting also lets them fall from its lower edge.
+    // Up to three lines, never balanced evenly, never level with each other, never touching. A landscape painting also lets them fall from its lower edge.
     // Every one of them runs right off the page, over any of its edges. Two that share a side are steered apart from the start, the
     // upper one tending up and the lower one down, so that both can travel the whole way without meeting.
-    const mixes=all[2].length?[[[1,1,1],[1,1,1],[1,1,1],[1,0,2],[2,0,1],[0,1,2]],[[1,0,1],[0,1,1],[1,1,0],[0,0,2]],[[0,0,1],[1,0,0],[0,1,0]]]:[[[2,1,0],[1,2,0]],[[1,1,0]],[[2,0,0],[0,2,0]],[[1,0,0],[0,1,0]]];
+    const mixes=all[2].length?[[[1,1,1],[1,1,1],[1,1,1],[1,0,2],[2,0,1],[0,1,2]],[[1,0,1],[0,1,1],[1,1,0],[0,0,2]],[[0,0,1],[1,0,0],[0,1,0]]]:[[[2,1,0],[1,2,0]],[[1,1,0],[1,1,0],[2,0,0],[0,2,0]],[[1,0,0],[0,1,0]]];
     let best=null;
     const attempt=mix=>{
       const set=mix.flatMap((n,s)=>mixed(all[s]).slice(0,n));if(set.length<mix.reduce((a,b)=>a+b))return 0;
       let score=R(0,1.3);
       for(let i=0;i<set.length;i++){const a=set[i];score+=a.k;for(let j=0;j<i;j++){const b=set[j],e=a.side==2||b.side==2?Math.hypot(a.x-b.x,a.y-b.y):Math.abs(a.y-b.y);if(e<apart)return 0;score+=Math.max(0,1-e/B.height*5);if(far(a.c,b.c)<30)score+=1}}
-      const wt=mixed([2,3,Math.random()<.5?2:3]),made=[],exits=[];let used=0;
+      const wt=mixed([R(1.5,2.1),R(2.6,3.3),R(1.6,3.2)]),made=[],exits=[];let used=0;
       for(const[i,l]of set.entries()){
         const mate=set.find(o=>o!=l&&o.side==l.side),gap=l.side==1&&any(gaps),slip=gap&&!used&&(Math.random()<.25||gap.left-l.x<60);
         const lean=l.side==1?l.angle:Math.PI-l.angle,turn=mate?(l.y<mate.y?R(-1.2,.2):R(-.2,1.2)):R(-1.1,1.1),way=Math.max(-1.35,Math.min(1.35,lean*.45+turn));
@@ -360,7 +365,7 @@ if(D.spill&&scroll){
         const p=slip?between(l.x,l.y,l.angle,gap,box,4000):path(l.x,l.y,l.angle,drift,walls,box,W*1.2);
         if(!p||!p.off||p.length<60)return 0;if(slip)used=1;
         // a line that came out nearly straight has no life in it
-        if(!slip){const z=p[p.length-1],L=Math.hypot(z[0]-p[0][0],z[1]-p[0][1])||1;if(Math.max(...p.map(q=>Math.abs((z[0]-p[0][0])*(q[1]-p[0][1])-(z[1]-p[0][1])*(q[0]-p[0][0]))/L))<L*.085)return 0}
+        if(!slip){const z=p[p.length-1],L=Math.hypot(z[0]-p[0][0],z[1]-p[0][1])||1;if(Math.max(...p.map(q=>Math.abs((z[0]-p[0][0])*(q[1]-p[0][1])-(z[1]-p[0][1])*(q[0]-p[0][0]))/L))<L*.05)return 0}
         for(const o of made){const e=Math.hypot(p[0][0]-o.p[0][0],p[0][1]-o.p[0][1]),min=Math.min(46,e*.8);
           const nearest=q=>{let n=1e9;for(let v=0;v<o.p.length;v+=6)n=Math.min(n,Math.hypot(q[0]-o.p[v][0],q[1]-o.p[v][1]));return n};
           for(let u=0;u<p.length;u+=6)if(nearest(p[u])<min)return 0;
@@ -373,7 +378,7 @@ if(D.spill&&scroll){
       if(!best||score<best.score)best={score,made};
       return 1;
     };
-    for(const step of mixes){const t=performance.now();let good=0;for(let n=0;n<6000&&good<24&&performance.now()-t<110;n++)good+=attempt(any(step));if(best)break}
+    for(const step of mixes.slice(3-many)){const t=performance.now();let good=0;for(let n=0;n<6000&&good<24&&performance.now()-t<110;n++)good+=attempt(any(step));if(best)break}
     if(!best)return;
     // each line sets off half a second to a second after the one before, and takes its own time, between two and six seconds
     let at=0;const acts=mixed(best.made).map((l,k)=>{if(k)at+=R(500,1000);return pull(l.p,l.c,l.w,at,Math.min(6000,Math.max(2000,l.p.length*R(11,19))))});

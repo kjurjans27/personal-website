@@ -312,7 +312,8 @@ def ground(item, pal, where):
 
 OPEN = '<a class="open hue" href="#{}" aria-label="Enlarge"><svg viewBox="0 0 12 12" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M6.3.6L5.9 11.5M.5 6.2L11.6 5.8"/></svg></a>'
 DOWN = ('<button class="down" aria-label="Next painting"><svg viewBox="-2 -2 119 68" width="34" height="19" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">'
-        '<path vector-effect="non-scaling-stroke" d="M115 0L52 64L0 13"/></svg></button>')
+        '<path vector-effect="non-scaling-stroke" d="M115 0L52 64L0 13"/></svg><span class="n">{} / {}</span></button>')
+LAST = '<div class="down"><span class="n">{} / {}</span></div>'
 
 
 def num(v):
@@ -362,7 +363,7 @@ def main():
         cap = "".join(c if c.startswith("<i>") else f"<span>{c}</span>" for c in cap if c)
         size = w or 30
         cards.append(f'<figure class="work{" wide" if pic["w"] > pic["h"] * 1.05 else ""}" style="--w:{fmt(size)};--r:{pic["w"] / pic["h"]:.4f}"><a href="#{i}" aria-label="Enlarge {title}">'
-                     f'{img(pic, title, "(max-width:640px) 100vw, 50vw", len(cards) > 1)}</a><figcaption class="cap">{OPEN.format(i)}{cap}</figcaption>{DOWN}</figure>')
+                     f'{img(pic, title, "(max-width:640px) 100vw, 50vw", len(cards) > 1)}</a><figcaption class="cap">{OPEN.format(i)}{cap}</figcaption>@@</figure>')
         data[i] = {"src": pic["src"], "w": pic["w"], "h": pic["h"], "t": html.unescape(title), "cap": cap, "bg": bg, "back": "paintings", "seams": seams(pic["im"])}
         thumbs[i] = thumb(pic["im"]); ids.append(i)
         rows.append((i, title, pic, pal, n, bg))
@@ -405,6 +406,9 @@ def main():
         info = "<br>".join(x for x in [f"<i>{title}</i>", esc(r.get("materials")), esc(r.get("place")), esc(r.get("year"))] if x)
         projs.append(f'<section class="proj" id="project-{s}"><div class="media">{"".join(media)}</div><div class="txt"><div><p>{info}</p>{rich(r.get("text"))}</div></div></section>')
         plist.append(f'<a href="#project-{s}">{title}</a>')
+
+    # each painting says where it is in the row, beside its arrow; the last one has no arrow
+    cards = [c.replace("@@", (DOWN if k < len(cards) else LAST).format(k, len(cards))) for k, c in enumerate(cards, 1)]
 
     body = rich(about.get("text"))
     if not projs and PREVIEW:  # sample layout, shown in the preview only
