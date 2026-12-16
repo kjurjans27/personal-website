@@ -289,7 +289,7 @@ def main():
         "LAYOUT": "grid" if grid else "scroll", "WORKS": f'<div class="in">{"".join(cards)}</div>' if grid else "".join(cards),
         "PLIST": "".join(plist), "PROJECTS": "".join(projs), "COLOURS": sw, "STRIP": strip,
         "OG": f'<meta property="og:image" content="{esc((link(st.get("address")).rstrip("/") + "/") if link(st.get("address")) else "")}{data[groups[0][0]]["src"]}">' if groups[0] else "",
-        "DATA": js({"works": data, "groups": groups, "pals": pals, "key": str(st.get("contact_key") or "").strip(), "name": html.unescape(name)}),
+        "DATA": js({"works": data, "groups": groups, "pals": pals, "key": str(st.get("contact_key") or "").strip(), "lines": st.get("coloured_lines", True) is not False, "drift": st.get("moving_headlines", True) is not False, "name": html.unescape(name)}),
     }.items():
         page = page.replace("{{" + k + "}}", v)
     (OUT / "index.html").write_text(page, "utf-8")

@@ -26,7 +26,7 @@ h1 a{text-decoration:none}
 .side{position:sticky;top:0;height:100vh;height:100svh;padding:0 var(--gap);overflow-y:auto;scrollbar-width:none}
 .mid{position:relative;padding:0 var(--gap);min-height:100vh}
 .mid::before,.mid::after{content:"";position:absolute;top:24px;bottom:0;width:1px;background:var(--line)}
-.mid::before{left:0}.mid::after{right:0}
+.mid::before{left:0;background:var(--l1,var(--line))}.mid::after{right:0;background:var(--l2,var(--line))}
 .hd{height:var(--head);display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding-bottom:8px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:2}
 .body{padding:22px 0}
 .links{display:grid;justify-items:start;font-size:var(--f-menu);line-height:1.25}
@@ -36,9 +36,9 @@ h1 a{text-decoration:none}
 .rich a{font-weight:500;text-underline-offset:2px}.rich strong{font-weight:500}
 .onlyphone{display:none}
 /* each clickable word turns its own colour from the paintings when the mouse is over it */
-.hue{transition:color .15s}
+.hue:not(h1 a){transition:color .15s}
 @media(hover:hover){.hue:hover{color:var(--hue,currentColor)}}.hue:focus-visible{color:var(--hue,currentColor)}
-.back{text-decoration:none;font-size:20px;line-height:1;padding:4px 0 4px 12px}
+.back{padding:4px 4px 2px 20px}
 /* paintings: one at a time, with the top of the next one showing */
 .work img{background:#efefe8;cursor:zoom-in}.work.next img{cursor:pointer}
 .work a{display:block;flex:none}
@@ -80,7 +80,7 @@ form button:disabled{opacity:.5}.bot{position:absolute;left:-9999px}
 #research .proj+.proj .media::before,#research .proj+.proj .txt::before{content:"";position:absolute;top:0;left:var(--gap);right:var(--gap);height:1px;background:var(--line)}
 #research .lines{position:relative;min-height:100vh}
 #research .lines::before,#research .lines::after{content:"";position:absolute;z-index:4;top:24px;bottom:0;width:1px;background:var(--line)}
-#research .lines::before{left:0}#research .lines::after{right:var(--r)}
+#research .lines::before{left:0;background:var(--l1,var(--line))}#research .lines::after{right:var(--r);background:var(--l2,var(--line))}
 /* one painting, enlarged on a colour */
 #one{position:fixed;inset:0;z-index:20;display:grid;grid-template-columns:1fr auto 1fr;align-content:center;align-items:center;padding:clamp(20px,4.5vh,44px) clamp(10px,2vw,32px);transition:background-color .45s;background:var(--bg);--v:calc(2*clamp(20px,4.5vh,44px))}
 #one.pick{padding-bottom:104px;--v:calc(clamp(20px,4.5vh,44px) + 104px)}
@@ -122,7 +122,7 @@ form button:disabled{opacity:.5}.bot{position:absolute;left:-9999px}
 <div class="three" id="home">
   <header class="side"><div class="hd"><h1><a href="#paintings">{{NAME}}</a></h1></div><nav class="body links" aria-label="Main">{{NAV}}</nav></header>
   <main class="mid" id="mid">
-    <div class="hd"><h2 id="mid-h">Paintings</h2><a class="back" id="mid-back" href="#paintings" aria-label="Back to paintings" hidden>←</a></div>
+    <div class="hd"><h2 id="mid-h">Paintings</h2><a class="back" id="mid-back" href="#paintings" aria-label="Back to paintings" hidden><svg viewBox="-2 -2 68 119" width="11" height="20" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M51 0L0 63L64 115"/></svg></a></div>
     <section data-v="paintings" id="works" class="{{LAYOUT}}" aria-label="Paintings">{{WORKS}}</section>
     <section data-v="contact" hidden><form id="form">
       <label>Name<input id="f-name" name="name" required autocomplete="name"></label>
@@ -153,21 +153,30 @@ form button:disabled{opacity:.5}.bot{position:absolute;left:-9999px}
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],D=JSON.parse($("#data").textContent),root=document.documentElement;
 const scroll=$("#works").className=="scroll",wide=()=>innerWidth>640;
 const head=()=>$("#mid .hd").offsetHeight;
-// A different colour from the paintings for every clickable word on a page, new on each visit.
-// Only colours strong enough to read on the off-white background are used.
-{
-  const rgb=h=>[1,3,5].map(k=>parseInt(h.slice(k,k+2),16)),lin=v=>(v/=255)<=.04045?v/12.92:((v+.055)/1.055)**2.4,L=h=>{const[a,b,c]=rgb(h).map(lin);return .2126*a+.7152*b+.0722*c};
-  const far=(a,b)=>Math.hypot(...rgb(a).map((v,k)=>v-rgb(b)[k])),vivid=h=>Math.max(...rgb(h))-Math.min(...rgb(h))>70;
-  const all=[...new Set(Object.values(D.pals).flat())].filter(h=>1.04/(L(h)+.05)>=3.2&&vivid(h));
-  for(const page of["#home","#research"]){
-    const used=[],seen={};
-    $$(`${page} h1 a,${page} .links a,${page} .rich a,${page} form button`).filter(a=>a.textContent.trim().length>1).forEach(a=>{
-      const key=a.textContent.trim().toLowerCase();let c=seen[key];
-      if(!c){const left=all.filter(h=>!used.includes(h)),pool=left.length?left:all;
-        for(let gap=110;gap>=0&&!c;gap-=15){const ok=pool.filter(h=>!left.length||used.every(u=>far(u,h)>=gap));if(ok.length)c=ok[Math.random()*ok.length|0]}
-        if(!c)return;used.push(c);seen[key]=c}
-      a.classList.add("hue");a.style.setProperty("--hue",c)});
-  }
+// Colours from the paintings, chosen again on every visit and every refresh:
+// each clickable word and back arrow has its own, each grey line has its own, and the headlines drift through them.
+const rgb=h=>[1,3,5].map(k=>parseInt(h.slice(k,k+2),16)),lin=v=>(v/=255)<=.04045?v/12.92:((v+.055)/1.055)**2.4,light=h=>{const[a,b,c]=rgb(h).map(lin);return .2126*a+.7152*b+.0722*c};
+const contrast=(a,b)=>{const x=light(a),y=light(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)},far=(a,b)=>Math.hypot(...rgb(a).map((v,k)=>v-rgb(b)[k]));
+const any=a=>a[Math.random()*a.length|0],vivid=(h,n)=>Math.max(...rgb(h))-Math.min(...rgb(h))>n;
+const every=[...new Set(Object.values(D.pals).flat())],strong=every.filter(h=>contrast(h,"#fffff8")>=3.2&&vivid(h,70)),lively=every.filter(h=>contrast(h,"#fffff8")>=1.7&&vivid(h,60));
+// Hands out colours that are as different from each other as the paintings allow
+const dealer=from=>{let used=[];return()=>{let left=from.filter(h=>!used.includes(h));if(!left.length){used=[];left=from}for(let gap=110;gap>=0;gap-=15){const ok=left.filter(h=>used.every(u=>far(u,h)>=gap));if(ok.length){const c=any(ok);used.push(c);return c}}}};
+if(strong.length)for(const page of["#home","#research"]){
+  const next=dealer(strong),seen={};
+  $$(`${page} h1 a,${page} .links a,${page} .rich a,${page} form button,${page} .back`).forEach(a=>{const key=a.textContent.trim().toLowerCase()||"back";a.classList.add("hue");a.style.setProperty("--hue",seen[key]??=next())});
+}
+if(D.lines&&lively.length)for(const page of["#home","#research"]){
+  const next=dealer(lively),m=$(page+" .mid,"+page+" .lines");
+  m.style.setProperty("--l1",next());m.style.setProperty("--l2",next());
+  $$(`${page} .hd,${page} .cv>div,${page} .proj`).forEach(e=>e.style.setProperty("--line",next()));
+}
+if(D.drift&&strong.length>2){
+  // Every headline follows the same sequence, a few steps apart, so two never match
+  const still=matchMedia("(prefers-reduced-motion:reduce)").matches,lab=CSS.supports("color","oklab(from red l a b)"),next=dealer(strong),path=Array.from({length:Math.min(9,strong.length)},next),n=path.length,step=6000;
+  for(const page of["#home","#research"])$$(`${page} h1,${page} h2`).forEach((h,k)=>{
+    const from=k*Math.max(1,n/3|0)%n;h.style.color=path[from];
+    if(!still)h.animate([...path,path[0]].map(c=>({color:lab?`oklab(from ${c} l a b)`:c})),{duration:n*step,delay:-from*step,iterations:Infinity});
+  });
 }
 // Scrolling always carries on in its own direction and settles on the next painting. A painting taller
 // than the screen has two resting points: its top, and its lower edge with the next one showing.
@@ -194,7 +203,7 @@ $("#works").addEventListener("click",e=>{const f=e.target.closest(".work");if(f&
 // Enlarged view
 const lum=h=>{const v=[1,3,5].map(k=>parseInt(h.slice(k,k+2),16));return(.299*v[0]+.587*v[1]+.114*v[2])/255};
 let y={},picking=false,pick=null,ctx=null;
-function ground(c){const o=$("#one");o.style.backgroundColor=c;o.style.color=lum(c)>.5?"#0b0b0b":"#fffff8"}
+function ground(c){const o=$("#one");o.style.backgroundColor=c;o.style.color=lum(c)>.5?"#0b0b0b":"#fffff8";const ok=every.filter(h=>contrast(h,c)>=3&&vivid(h,60));$("#close").classList.add("hue");$("#close").style.setProperty("--hue",ok.length?any(ok):"currentColor")}
 async function openOne(id){
   const p=D.works[id],b=$("#big"),t0=$(`#${view=="colours"?"colours":view=="artistic-research"?"research":"works"} a[href="#${id}"] img`),from=t0?.getBoundingClientRect(),first=$("#one").hidden;
   cur=id;picking=view=="colours";document.body.classList.add("zoom");root.style.overflow="hidden";

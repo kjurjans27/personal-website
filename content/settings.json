@@ -2,6 +2,8 @@
   "name": "Katrina Jurjans",
   "description": "Paintings and artistic research by Katrina Jurjans.",
   "homepage": "scroll",
+  "moving_headlines": true,
+  "coloured_lines": true,
   "instagram": "",
   "contact_key": "",
   "address": ""

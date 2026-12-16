@@ -147,6 +147,8 @@ content:
           values:
             - { value: scroll, label: One painting at a time }
             - { value: grid, label: Grid }
+      - { name: moving_headlines, label: Headlines drift through colours, type: boolean, default: true, description: Turn off to keep the headlines black. }
+      - { name: coloured_lines, label: Coloured lines, type: boolean, default: true, description: 'Turn off to return to light grey lines.' }
       - { name: instagram, label: Instagram, type: string, description: 'Your handle, such as @name. The link appears once this is filled in.' }
       - { name: contact_key, label: Contact form access key, type: string, description: From web3forms.com. Messages go to the email address you used there. }
       - { name: address, label: Website address, type: string, description: 'Your domain, once it is connected. Used for link previews.' }
