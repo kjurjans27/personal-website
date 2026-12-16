@@ -353,31 +353,33 @@ if(D.spill&&scroll){
   // Drawn by hand each time, so no two steps and no two visits are quite alike.
   function sketch(lines,f){
     const q=Math.min(2,devicePixelRatio||1),B=f.querySelector("img").getBoundingClientRect(),U=B.width,V=innerHeight,tall=V*q;
-    const route=l=>{
-      const p=[[B.left+1,B.top+l.at*B.height]],go=(x,y)=>p.push([x,y]);let[x,y]=p[0];
+    const route=(l,W)=>{
+      // the line lies inside its own colour: its upper edge meets the place where that colour begins on the canvas
+      const p=[[B.left+1,B.top+l.at*B.height+(l.draw=="floor"?W*.62-1.9:W*.5)]],go=(x,y)=>p.push([x,y]);let[x,y]=p[0];
+      const wx=uneven(14,60),wy=uneven(14,60),tx=uneven(4,12),o=[];
       if(l.draw=="floor"){
-        // long and fairly straight, easing in and out of its slope as an arm does
-        let s=R(.4,.45);while(x>-20&&y<V+20){const d=U*R(.06,.19);s+=(R(.28,.8)-s)*.8;x-=d;y+=d*s;go(x,y)}
-      }else{
-        x-=U*l.tread*R(.6,.75);y+=U*R(.001,.005);go(x,y);
-        while(x>-20&&y<V+20){
-          const h=U*l.rise*R(.76,1.2),w=U*l.tread*R(.74,1.28),a=U*R(-.012,.009),b=U*R(-.006,.011);
-          go(x+a*.6+U*R(-.005,.005),y+h*R(.4,.6));x+=a;y+=h;go(x,y);go(x-w*R(.4,.6),y+b*.4+U*R(-.004,.004));x-=w;y+=b;go(x,y)}
+        // it leaves at the floor's own angle, then eases in and out of it as an arm does
+        let s=l.slope,d=U*.09;x-=d;y+=d*s;go(x,y);while(x>-20&&y<V+20){d=U*R(.06,.19);s+=(R(.28,.74)-s)*.8;x-=d;y+=d*s;go(x,y)}
+        for(let i=0;i<p.length-1;i++){const[a,b]=[p[i],p[i+1]],L=Math.hypot(b[0]-a[0],b[1]-a[1]);for(let d=0;d<L;d++)o.push([a[0]+(b[0]-a[0])*d/L,a[1]+(b[1]-a[1])*d/L])}
+        const k=Math.max(2,U*.025|0);let s_=o;for(let n=0;n<3;n++){const c=[[0,0]];for(const v of s_){const w=c[c.length-1];c.push([w[0]+v[0],w[1]+v[1]])}s_=s_.map((v,i)=>{const m=Math.min(k,i,s_.length-1-i),a=c[i-m],b=c[i+m+1],z=2*m+1;return[(b[0]-a[0])/z,(b[1]-a[1])/z]})}
+        return s_.map((v,i)=>{const e=Math.min(1,i/30);return[v[0]+(wx(i)*1.1+tx(i)*.3)*e,v[1]+(wy(i)*1.1+tx(i+500)*.3)*e,0]});
       }
-      // points a pixel apart; corners turn the way a brush turns, tight but never sharp
-      const round=l.draw=="stairs"?U*.011:U*.05,o=[];
-      for(let i=0;i<p.length-1;i++){const[a,b]=[p[i],p[i+1]],L=Math.hypot(b[0]-a[0],b[1]-a[1]);for(let d=0;d<L;d++)o.push([a[0]+(b[0]-a[0])*d/L,a[1]+(b[1]-a[1])*d/L])}
-      const k=Math.max(2,round/2|0);let s=o;for(let n=0;n<3;n++){const c=[[0,0]];for(const v of s){const w=c[c.length-1];c.push([w[0]+v[0],w[1]+v[1]])}s=s.map((v,i)=>{const m=Math.min(k,i,s.length-1-i),a=c[i-m],b=c[i+m+1],z=2*m+1;return[(b[0]-a[0])/z,(b[1]-a[1])/z]})}
-      const wx=uneven(14,60),wy=uneven(14,60),tx=uneven(4,12);return s.map((v,i)=>{const e=Math.min(1,i/12);return[v[0]+(wx(i)*1.1+tx(i)*.3)*e,v[1]+(wy(i)*1.1+tx(i+500)*.3)*e]});
+      // the painting's own steps, taken in turn with their uneven rise and run; edges stay sharp, so every straight is a stroke of its own
+      let k=0,last=-1;x-=U*l.first;go(x,y);
+      while(x>-20&&y<V+20){do k=Math.random()*l.steps.length|0;while(k==last&&Math.random()<.7);last=k;const s=l.steps[k],v=()=>R(.93,1.07);
+        x+=U*(s.lean+R(-.002,.002));y+=U*s.rise*v();go(x,y);x-=U*s.run*v();y+=U*(s.tilt+R(-.002,.002));go(x,y)}
+      for(let i=0;i<p.length-1;i++){const[a,b]=[p[i],p[i+1]],L=Math.hypot(b[0]-a[0],b[1]-a[1]),u=[(b[0]-a[0])/L,(b[1]-a[1])/L],bow=R(-.9,.9),far=W*.42;
+        for(let d=i?-far:0;d<L+far;d++){const n=o.length,e=Math.min(1,n/12),q=bow*Math.sin(Math.PI*Math.max(0,Math.min(1,d/L)));o.push([a[0]+u[0]*d-u[1]*q+tx(n)*.28*e,a[1]+u[1]*d+u[0]*q+tx(n+500)*.28*e,i])}}
+      return o;
     };
     const work=lines.map(l=>{
-      const p=route(l),N=p.length-1,W=Math.max(2,U*l.width),swell=loose(25,260),cols=l.paint,hue=loose(40,220),dry=loose(60,300);
+      const W=Math.max(2,U*l.width),p=route(l,W),N=p.length-1,swell=loose(25,260),cols=l.paint,hue=loose(40,220),dry=loose(60,300);
       // slow into a corner, quick along the straight
       const cost=[0];for(let i=1;i<=N;i++){const a=p[Math.max(0,i-7)],b=p[i],c=p[Math.min(N,i+7)],u=Math.atan2(b[1]-a[1],b[0]-a[0]),v=Math.atan2(c[1]-b[1],c[0]-b[0]);let t=Math.abs(v-u);if(t>Math.PI)t=2*Math.PI-t;cost.push(cost[i-1]+1+2.4*Math.min(1.2,t))}
       const left=Math.min(...p.map(v=>v[0]))-8,top=Math.min(...p.map(v=>v[1]))-8,w=B.left-left+10,h=Math.min(V+20,Math.max(...p.map(v=>v[1]))+8)-top;
       // three drawings of the same line, as in a hand-drawn film: they differ by a hair, and the pictures move between them
       const takes=[0,1,2].map(()=>{const c=document.createElement("canvas");c.width=w*q;c.height=h*q;const k=c.getContext("2d");k.setTransform(q,0,0,q,-left*q,-top*q);const e=[uneven(1.5,7),uneven(1.5,7)],off=uneven(18,60);let done=0;
-        return{c,to(n){for(;done<n;done++){const i=done,v=p[i],a=p[Math.max(0,i-3)],b=p[Math.min(N,i+3)],L=Math.hypot(b[0]-a[0],b[1]-a[1])||1,tx=(b[0]-a[0])/L,ty=(b[1]-a[1])/L,m=W*(1+.34*swell(i))*Math.min(1,.7+i/30)/2,thin=dry(i)>.62?.62:.97,z=off(i)*.45;
+        return{c,to(n){for(;done<n;done++){const i=done,v=p[i];let a=p[Math.max(0,i-3)],b=p[Math.min(N,i+3)];if(a[2]!=v[2])a=v;if(b[2]!=v[2])b=v;const L=Math.hypot(b[0]-a[0],b[1]-a[1])||1,tx=(b[0]-a[0])/L,ty=(b[1]-a[1])/L,m=W*(1+.34*swell(i)*Math.min(1,i/60))/2,thin=dry(i)>.62?.62:.97,z=off(i)*.45;
           const at=(hue(i)+1)/2*(cols.length-1);
           for(let s=0;s<1;s+=.5)for(let o=-m*(1+.22*e[0](i+s));o<=m*(1+.22*e[1](i+s));o+=.4){const X=v[0]+tx*s-ty*(o+z),Y=v[1]+ty*s+tx*(o+z),rim=m-Math.abs(o)<.6?.22:0;if(low(X,Y)>thin-rim)continue;
             k.globalAlpha=R(.9,1);k.fillStyle=cols[Math.max(0,Math.min(cols.length-1,Math.round(at+R(-3.5,3.5))))];k.fillRect(X-.36,Y-.36,R(.65,.95),R(.65,.95))}}}}});
