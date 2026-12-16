@@ -318,7 +318,7 @@ if(D.spill&&scroll){
   }
   // One pull of the pastel, W pixels wide on average but swelling and thinning as the hand leans in and lets go: solid in the middle, with two ragged edges that each wander on their own
   function pull(p,color,W,at,time){
-    const N=p.length-1,swell=loose(22,420),drift=loose(160,700),range=R(.5,1.05),wide_=i=>W*Math.max(.38,Math.min(1.9,1+range*(.75*swell(i)+.5*drift(i)))),size=uneven(9,46),press=uneven(16,90),edge=[uneven(1.5,6),uneven(1.5,6)],cols=[-16,-6,0,0,0,5,12].map(d=>tint(color,d)),b=R(.03,.06),c=R(0,6.28),lift=R(10,26);let done=0;
+    const N=p.length-1,swell=loose(22,420),drift=loose(160,700),range=R(.5,1.05),wide_=i=>Math.min(4.4,W*Math.max(.38,Math.min(1.9,1+range*(.75*swell(i)+.5*drift(i))))),size=uneven(9,46),press=uneven(16,90),edge=[uneven(1.5,6),uneven(1.5,6)],cols=[-16,-6,0,0,0,5,12].map(d=>tint(color,d)),b=R(.03,.06),c=R(0,6.28),lift=R(10,26);let done=0;
     // sometimes the hand goes back over a short stretch
     const again=N>120&&Math.random()<.5?{from:N*R(.08,.5)|0,n:R(28,80)|0,off:R(.5,1)*(Math.random()<.5?-1:1)}:null;
     const mark=(i,off,w,k)=>{
