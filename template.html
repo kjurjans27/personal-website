@@ -342,25 +342,26 @@ if(D.spill&&scroll){
     if(!window.GROW?.[id])await new Promise((y,n)=>{const s=document.createElement("script");s.src=D.works[id].grow;s.onload=y;s.onerror=n;document.head.append(s)});
     return Promise.all(GROW[id].map(async o=>{
       const read=async src=>{const i=new Image();i.src=src;await i.decode();const c=document.createElement("canvas");c.width=i.width;c.height=i.height;const k=c.getContext("2d",{willReadFrequently:true});k.drawImage(i,0,0);return k.getImageData(0,0,i.width,i.height)};
-      const[top,under,when]=await Promise.all([o.paint,o.under,o.when].map(read)),n=top.width*top.height,a=new Float32Array(n),b=new Float32Array(n),tick=o.time/250;
-      for(let i=0;i<n;i++){const r=when.data[4*i],q=when.data[4*i+1],j=(Math.random()-.5)*tick;a[i]=r>252?1e9:r*tick+j;b[i]=q>252?1e9:q*tick+j}
-      return{rect:o.rect,time:o.time,w:top.width,h:top.height,top:top.data,under:under.data,a,b};
+      const[top,under,when]=await Promise.all([o.paint,o.under,o.when].map(read)),n=top.width*top.height,a=new Float32Array(n),b=new Float32Array(n),edge=new Uint8Array(n),tick=o.time/250;
+      for(let i=0;i<n;i++){const r=when.data[4*i],q=when.data[4*i+1],e=when.data[4*i+2];edge[i]=e;a[i]=r>252||!e?1e9:r*tick;b[i]=q>252?1e9:q*tick}
+      return{rect:o.rect,time:o.time,w:top.width,h:top.height,top:top.data,under:under.data,a,b,edge};
     }));
   })().catch(()=>{coats[id]=null;D.works[id].grow="";return null});
   const ease=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
   function transform(id,layers,f){
-    const q=Math.min(2,devicePixelRatio||1),B=f.querySelector("img").getBoundingClientRect(),t0=performance.now(),end=Math.max(...layers.map(l=>l.time))+4;
+    const q=Math.min(2,devicePixelRatio||1),B=f.querySelector("img").getBoundingClientRect(),t0=performance.now(),end=Math.max(...layers.map(l=>l.time))+1.5;
     cv.width=root.clientWidth*q;cv.height=innerHeight*q;g.setTransform(q,0,0,q,0,0);g.imageSmoothingQuality="high";cv.classList.add("on");
     // only ever outside the canvas
     g.beginPath();g.rect(0,0,cv.width,cv.height);g.rect(B.left,B.top,B.width,B.height);g.clip("evenodd");
     const own=layers.map(l=>{const c=document.createElement("canvas");c.width=l.w;c.height=l.h;const k=c.getContext("2d");return{c,k,d:k.createImageData(l.w,l.h),done:new Uint8Array(l.w*l.h)}});
-    (function frame(){
-      const t=(performance.now()-t0)/1000;g.clearRect(0,0,cv.width,cv.height);
-      layers.forEach((l,n)=>{const o=own[n],p=o.d.data,{a,b,top,under}=l;
-        for(let i=0,m=a.length;i<m;i++){const ta=a[i];if(t<ta||o.done[i])continue;const tb=b[i],j=4*i,up=ease((t-tb)/.55),age=t<tb?t-ta:t-tb,
+    // It plays like an animation painted by hand and photographed frame by frame: about ten held pictures a second, never quite evenly timed
+    let next=0;(function frame(){
+      const t=(performance.now()-t0)/1000;if(t<next){raf=requestAnimationFrame(frame);return}next=t+R(.075,.12);g.clearRect(0,0,cv.width,cv.height);
+      layers.forEach((l,n)=>{const o=own[n],p=o.d.data,{a,b,top,under,edge}=l;
+        for(let i=0,m=a.length;i<m;i++){const ta=a[i];if(t<ta||o.done[i])continue;const tb=b[i],j=4*i,up=ease((t-tb)/.1+.5),age=t<tb?t-ta:t-tb,
           // wet paint is a little darker; it lightens as it sinks in and dries
-          wet=age<5?1-.13*Math.exp(-age/1.1):1;
-          for(let c=0;c<3;c++)p[j+c]=(under[j+c]+(top[j+c]-under[j+c])*up)*wet;p[j+3]=255*ease((t-ta)/.3);if(age>5&&(up==1||tb>1e8))o.done[i]=1}
+          wet=age<1.4?1-.1*Math.exp(-age/.35):1;
+          for(let c=0;c<3;c++)p[j+c]=(under[j+c]+(top[j+c]-under[j+c])*up)*wet;p[j+3]=edge[i]*ease((t-ta)/.06+.5);if(age>1.4&&(up==1||tb>1e8))o.done[i]=1}
         o.k.putImageData(o.d,0,0);const[x,y,w,h]=l.rect;g.drawImage(o.c,B.left+x*B.width,B.top+y*B.height,w*B.width,h*B.height)});
       if(t<end)raf=requestAnimationFrame(frame);else if(D.auto)enlarge(f)})();
   }

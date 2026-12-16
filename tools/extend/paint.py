@@ -50,16 +50,20 @@ def underpaint(F,ang=0,L=46):
     k=np.zeros((L,L),np.float32);cv2.line(k,(0,int(L/2-np.tan(np.deg2rad(ang))*L/2)),(L-1,int(L/2+np.tan(np.deg2rad(ang))*L/2)),1,3);k/=k.sum()
     f=F.astype(np.float32);b=cv2.filter2D(cv2.GaussianBlur(f,(0,0),3),-1,k,borderType=cv2.BORDER_REFLECT)
     streak=cv2.filter2D(noise(F.shape[:2],.8),-1,k);streak/=streak.std();fine=f-cv2.GaussianBlur(f,(0,0),1.6);return np.clip(b+streak[...,None]*6+(.5-weave(F.shape[:2]))[...,None]*13+fine*.6,0,255)
-SC=.72
-def pack(name,F,G,tG,tF,rect,total):
+SC=.8
+def cut(shape,pts):
+    """a clean edge, the way one colour is cut in against another, wavering only as much as a steady hand does"""
+    K=8;m=np.zeros((shape[0]*4,shape[1]*4),np.uint8);cv2.fillPoly(m,[np.round(np.array(pts)*4*(1<<K)).astype(np.int32)],255,cv2.LINE_AA,K);return cv2.resize(m,(shape[1],shape[0]),interpolation=cv2.INTER_AREA)
+def pack(name,F,G,tG,tF,edge_,rect,total):
     enc=lambda im,q:'data:image/webp;base64,'+base64.b64encode(cv2.imencode('.webp',im,[cv2.IMWRITE_WEBP_QUALITY,q])[1].tobytes()).decode()
     H,W=tG.shape;s=(round(W*SC),round(H*SC));r=lambda a:cv2.resize(np.clip(a,0,255).astype(np.uint8),s,interpolation=cv2.INTER_AREA)
     n=lambda a:cv2.resize(a.astype(np.float32),s,interpolation=cv2.INTER_NEAREST);m=np.zeros((s[1],s[0],3),np.uint8)
     for c,a in((2,n(tG)),(1,n(tF))):m[...,c]=np.where(a>=INF/2,255,np.clip(np.round(a/total*250),0,250))
+    m[...,0]=r(edge_)
     png='data:image/png;base64,'+base64.b64encode(cv2.imencode('.png',m,[cv2.IMWRITE_PNG_COMPRESSION,9])[1].tobytes()).decode()
     o={'rect':rect,'paint':enc(r(F),88),'under':enc(r(G),80),'when':png,'time':total};print(name,s,{k:len(v) for k,v in o.items() if isinstance(v,str)});return o
-def show(F,G,tG,tF,t,bg):
-    ss=lambda a:np.clip(a,0,1)**2*(3-2*np.clip(a,0,1));a=ss((t-tG)/.3)[...,None];f=ss((t-tF)/.55)[...,None];last=np.minimum(t-tG,np.where(tF<t,t-tF,99));wet=np.where(last>0,.13*np.exp(-np.maximum(last,0)/1.1),0)[...,None]
+def show(F,G,tG,tF,edge_,t,bg):
+    ss=lambda a:np.clip(a,0,1)**2*(3-2*np.clip(a,0,1));a=ss((t-tG)/.06+.5)[...,None]*(edge_/255.)[...,None];f=ss((t-tF)/.1+.5)[...,None];last=np.minimum(t-tG,np.where(tF<t,t-tF,99));wet=np.where(last>0,.1*np.exp(-np.maximum(last,0)/.35),0)[...,None]
     c=(G*(1-f)+F*f)*(1-wet);return bg*(1-a)+c*a
 
 # ---------------------------------------------------------------- the top
@@ -68,8 +72,8 @@ J=json.load(open('fountain-shape.json'))
 rim=np.array([[sx(a),up+b*h] for a,b in J[0]['points'][:-1]]+[[sx(a),up+b*h] for a,b in J[1]['points'][2:]]);rim=smooth(rim,10)
 xs=np.arange(W);ry=np.interp(xs,rim[:,0],rim[:,1],left=up,right=up)
 at=lambda f,a,b,wob=3:[(x,up-(up-np.interp(x,xs,ry))*f+rng.uniform(-wob,wob)) for x in np.linspace(a,b,7)]
-core=np.zeros((up,W),bool)
-for x in range(W):core[int(ry[x])+9:,x]=ry[x]<up-9
+hand=rim.copy();nn=len(hand);hand[:,1]+=.9*np.convolve(rng.standard_normal(nn),np.ones(7)/7,'same')*np.minimum(1,np.minimum(np.arange(nn),nn-1-np.arange(nn))/6)
+eT=cut((up,W),np.vstack([hand,[[hand[-1,0],up+4],[hand[0,0],up+4]]]));core=eT>0
 wv=weave((up,W));tG=np.full((up,W),INF);tF=np.full((up,W),INF)
 xa=lambda f:float(rim[np.argmax(up-rim[:,1]>=(up-rim[:,1].min())*f),0]);l0=rim[0,0]
 rest=lambda:rng.uniform(.12,.34)
@@ -97,7 +101,7 @@ G=np.where(side[...,None],gr,underpaint(F,0,54))
 dk=((gr.mean(2)-cv2.GaussianBlur(F,(0,0),.8).mean(2))>30)&side
 dist=ni.distance_transform_edt(dk);pk=(dist==ni.maximum_filter(dist,size=11))&(dist>2.1);mk,nd=ni.label(ni.binary_dilation(pk,iterations=1))
 ii=ni.distance_transform_edt(mk==0,return_indices=True)[1];own=mk[tuple(ii)]
-cen=np.array(ni.center_of_mass(np.ones_like(mk),mk,range(1,nd+1)));solid=D<INF
+cen=np.array(ni.center_of_mass(np.ones_like(mk),mk,range(1,nd+1)));solid=(eT>200)&side
 inner=cv2.erode(solid.astype(np.uint8),cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(5,5)),borderType=cv2.BORDER_REFLECT)>0
 keep=np.array([inner[int(min(up-1,c[0])),int(min(W-1,c[1]))] for c in cen])
 row=((up-cen[:,0]+6*np.sin(cen[:,1]/37))//37).astype(int);key=row*1000.+np.where(row%2==0,cen[:,1],W-cen[:,1])+rng.normal(0,13,nd);od=[i for i in np.argsort(key) if keep[i]]
@@ -119,8 +123,6 @@ for j in rng.permutation(len(tops)):
     if abs(b-a)<24:continue
     t=brush(Wd,smooth(at(f,a,b,5)),27,t,abs(b-a)/300+.16,wv)+rng.uniform(.02,.12)
 Wd[side]=INF;Wd=fill(Wd,(Wt<INF),.2);Wd[Wt>=INF]=INF;tF=np.where(side,tF,Wd);endtop=t;print('water done',round(t,1))
-# deeper blue where the water meets its outline, as at its other edges
-out=ni.distance_transform_edt(tG<INF);dep=np.exp(-out/7)*(~side);F*=1-(dep[...,None]*np.array([.05,.34,.42]));
 # ---------------------------------------------------------------- the left
 left=cv2.imread('left.png').astype(np.float32);LH,LW=left.shape[:2];y0=int(.83*h)
 lr=smooth([(LW+a*w*1.12,b*h-y0) for a,b in J[2]['points']],10);lw=weave((LH,LW));L1=np.full((LH,LW),INF);L2=L1.copy()
@@ -129,21 +131,21 @@ t=t0L=tw-.4
 sub=lambda p,a,b:p[int(a*len(p)):int(b*len(p))]
 for f,a,b,wd in [(.28,0,1,40),(.62,0,.62,38),(.62,.45,1,38),(.86,1,.4,24),(.86,0,.66,24)]:
     q=ring(f);q=q[::-1] if a>b else q;a_,b_=(1-a,1-b) if a>b else (a,b);t=brush(L1,np.array(sub(q,a_,b_)),wd,t,.62+abs(b-a)*.35,lw)+rest()
-lc=np.zeros((LH,LW),np.uint8);cv2.fillPoly(lc,[np.round((lr-mid)*.9+mid).astype(int)],1);L1=fill(L1,lc>0)
+eL=cut((LH,LW),np.vstack([lr,[[LW+4,lr[-1,1]],[LW+4,lr[0,1]]]]));L1=fill(L1,eL>0)
 t-=.5
 for f,a,b in [(.2,0,1),(.45,0,.6),(.45,.5,1),(.68,0,.5),(.68,.4,1),(.9,0,.55),(.9,.5,1)]:
     t=brush(L2,np.array(sub(ring(f),a,b)),24,t,.3+abs(b-a)*.28,lw)+rng.uniform(.04,.14)
 L2=fill(L2,L1<INF,.2);L2[L1>=INF]=INF
-out=ni.distance_transform_edt(L1<INF);left=left*(1-(np.exp(-out/6)[...,None]*np.array([.05,.34,.42])));GL=underpaint(left,70,40)
-tdots=float(tF[side&(tF<INF)].max());total=float(max(t,tdots,endtop)+.8);Q=.74
+GL=underpaint(left,70,40)
+tdots=float(tF[side&(tF<INF)].max());total=float(max(t,tdots,endtop)+.4);Q=.215
 for M in (tG,tF,L1,L2):M[M<INF]*=Q
 total*=Q;print('total',round(total,1),'dots end',round(tdots*Q,1),'left',round(t0L*Q,1),'to',round(t*Q,1))
 if __name__=='__main__':
-    out={'top':pack('top',F,G,tG,tF,[x0/w,-up/h,W/w,up/h],total),'left':pack('left',left,GL,L1,L2,[-LW/w,y0/h,LW/w,LH/h],total)}
+    out={'top':pack('top',F,G,tG,tF,eT,[x0/w,-up/h,W/w,up/h],total),'left':pack('left',left,GL,L1,L2,eL,[-LW/w,y0/h,LW/w,LH/h],total)}
     json.dump(list(out.values()),open('fountain.json','w'))
     bg=np.array([248,255,255.]);fr=[]
-    for tt in (.75,2.4,5.5,9,total):
-        a=show(F,G,tG,tF,tt,bg);b=show(left,GL,L1,L2,tt,bg);c=np.full((up+380,LW+x0+W+60,3),255,np.float32);c[:]=bg
+    for tt in (.2,.9,2,3.4,total+1):
+        a=show(F,G,tG,tF,eT,tt,bg);b=show(left,GL,L1,L2,eL,tt,bg);c=np.full((up+380,LW+x0+W+60,3),255,np.float32);c[:]=bg
         c[up:,LW:]=P[:380,:c.shape[1]-LW];c[:up,LW+x0:LW+x0+W]=a;fr.append(c[:, LW+x0-60:]);lft=np.hstack([b,P[y0:y0+LH,:300]])
-        if tt==total:L=lft
+        if tt>total:L=lft
     cv2.imwrite('/tmp/p.png',np.vstack([f[:up+70] for f in fr]));cv2.imwrite('/tmp/p2.png',np.vstack([fr[-1][:560],cv2.copyMakeBorder(L[:260].astype(np.float32),0,0,0,fr[-1].shape[1]-L.shape[1],cv2.BORDER_CONSTANT)]))
