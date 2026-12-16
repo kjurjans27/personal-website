@@ -138,7 +138,7 @@ def ten(images):
 
 
 def seams(im):
-    """Places on the left and right edges where two solid blocks of colour meet (never a pattern).
+    """Places on the left and right edges (and the lower edge of a landscape painting) where two solid blocks of colour meet (never a pattern).
     Each is [height of the join, angle it has inside the painting, side the line's colour is on, that colour, grade, contrast].
     Grade 1: two solid blocks. 2: a solid block beside something calm. 3: smaller blocks, for paintings that are mostly pattern."""
     W = 640
@@ -206,8 +206,12 @@ def seams(im):
         return {"lab": mid} if np.percentile(gapof(p, mid), 85) < 16 else None
 
     out = []
-    for flip in (False, True):
-        L, soft_, A = [m[:, ::-1] if flip else m for m in (fine, soft, rgb)]
+    tall = H
+    for where in ("left", "right") + (("bottom",) if im.width > im.height * 1.05 else ()):
+        # every edge is turned so that it lies on the left, reading top to bottom (or left to right for the lower edge)
+        turn = {"left": lambda m: m, "right": lambda m: m[:, ::-1], "bottom": lambda m: m[::-1].transpose(1, 0, 2)}[where]
+        L, soft_, A = [turn(m) for m in (fine, soft, rgb)]
+        H = W if where == "bottom" else tall
         side = []
         # every height where the colour changes sharply right at the edge
         strip = np.median(L[:, 1:6], 1)
@@ -253,10 +257,11 @@ def seams(im):
                 continue
             # a line can take either colour that is a solid block, and starts on that colour's own side
             for s, own in ((-1, up), (1, dn)):
-                if "rgb" in own:
+                # a pattern can pass for a solid colour right at the join, so look further in before taking a colour from it
+                if "rgb" in own and (gapof(beside(L, edge, m, s, 2, 7 * unit, 7 * unit)[0], own["lab"]) > 22).mean() < .35:
                     side.append([round(edge / H, 4), round(float(m), 3), s, "#%02x%02x%02x" % tuple(int(round(v)) for v in own["rgb"]), grade, int(y), round(float(gapof(up["lab"], dn["lab"])))])
         # a side with no such meeting at all: use the cleanest end of one solid block, still starting inside its colour
-        if not side:
+        if not side and where != "bottom":
             plain = np.array([gapof(L[max(0, y - 2):y + 3, 1:int(1.6 * unit)].reshape(-1, 3), strip[y]).mean() < 11 for y in range(H)]) & (jump < 22)
             runs, start = [], None
             for y in range(H + 1):
