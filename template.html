@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{NAME}}</title>
+<meta name="description" content="{{DESC}}">
+<meta property="og:title" content="{{NAME}}"><meta property="og:description" content="{{DESC}}">{{OG}}
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23c4a7d5'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,250;0,400;0,500;1,250&display=swap">
+<style>
+:root{color-scheme:light;
+/* text sizes: headings, menu, about and CV text, painting information, and room kept beside a painting */
+--f-head:16px;--f-menu:14px;--f-text:12px;--f-info:12px;--info:150px;
+--bg:#fffff8;--ink:#0b0b0b;--line:#dcddd6;--head:clamp(84px,13vh,141px);--gap:clamp(12px,1.15vw,22px);--peek:clamp(30px,6vh,58px);--rest:clamp(26px,6vh,66px)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:var(--head)}
+body{margin:0;background:var(--bg);color:var(--ink);font:200 var(--f-text)/1.22 "Helvetica Neue","Inter Tight",Helvetica,Arial,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:inherit}button,input,textarea{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;text-align:left}
+img{display:block}figure{margin:0}p{margin:0 0 1.22em}[hidden]{display:none!important}
+:focus-visible{outline:1px solid var(--ink);outline-offset:4px}
+h1,h2{font-size:var(--f-head);line-height:1.2;font-weight:400;margin:0;text-transform:uppercase}
+h1 a{text-decoration:none}
+.three{display:grid;grid-template-columns:25.1% minmax(0,1fr) 25.2%}
+.side{position:sticky;top:0;height:100vh;height:100svh;padding:0 var(--gap);overflow-y:auto;scrollbar-width:none}
+.mid{position:relative;padding:0 var(--gap);min-height:100vh}
+.mid::before,.mid::after{content:"";position:absolute;top:24px;bottom:0;width:1px;background:var(--line)}
+.mid::before{left:0}.mid::after{right:0}
+.hd{height:var(--head);display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding-bottom:8px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:2}
+.body{padding:22px 0}
+.links{display:grid;justify-items:start;font-size:var(--f-menu);line-height:1.25}
+.links a{text-decoration:none;padding:2px 0}.links a:hover,.links a[aria-current],h1 a:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+/* the tops of the capital letters line up with the top of the painting */
+@media(min-width:641px){#home nav{margin-top:calc(-2px - .27em)}aside .body{margin-top:-.26em}}
+.rich a{font-weight:500;text-underline-offset:2px}.rich strong{font-weight:500}
+.onlyphone{display:none}
+.back{text-decoration:none;font-size:20px;line-height:1;padding:4px 0 4px 12px}
+/* paintings: one at a time, with the top of the next one showing */
+.work img{background:#efefe8;cursor:zoom-in}.work.next img{cursor:pointer}
+.work a{display:block;flex:none}
+.cap{font-size:var(--f-info)}.cap i,.cap span{display:block}
+/* each painting is as wide as it can be while its longest line of information ends at the column's right edge */
+.scroll .work{position:relative;min-height:calc(100vh - var(--head) - var(--peek) - 22px);min-height:calc(100svh - var(--head) - var(--peek) - 22px);padding:22px 0 var(--rest);display:grid;grid-template-columns:minmax(0,1fr) fit-content(45%);align-content:start;gap:6px}
+.scroll .work:last-child{min-height:calc(100vh - var(--head));min-height:calc(100svh - var(--head))}
+.scroll .work img{width:100%;height:auto}
+.scroll .cap{align-self:end}
+/* paintings: grid, to scale */
+.grid{container-type:inline-size}
+.grid .in{--u:max((100cqw - 158px)/70,6.4px);display:flex;flex-wrap:wrap;align-items:flex-end;gap:64px 26px;padding:22px 0 80px}
+.grid .work{display:flex;align-items:flex-end;gap:6px;max-width:100%}
+.grid .work>a{width:min(var(--w)*var(--u),100cqw - var(--info) - 6px)}
+.grid .work img{width:100%;height:auto}
+.grid .cap{width:max-content;max-width:var(--info)}
+form{max-width:520px;display:grid;gap:30px;padding:22px 0}
+form label{display:grid;gap:4px;font-weight:400}
+form input,form textarea{width:100%;border:0;border-bottom:1px solid #85867f;border-radius:0;background:none;padding:8px 0;font-size:14px;font-weight:200;outline-offset:2px}
+form textarea{min-height:150px;resize:vertical}
+form button{font-weight:500;text-decoration:underline;text-underline-offset:3px;justify-self:start;padding:10px 0;font-size:var(--f-menu)}
+form button:disabled{opacity:.5}.bot{position:absolute;left:-9999px}
+.cv{padding:22px 0 80px}.cv h3{font-size:inherit;font-weight:400;margin:0;padding:0 0 12px}
+.cv>div{display:grid;grid-template-columns:minmax(90px,1fr) 3fr;gap:16px;padding-bottom:26px;margin-bottom:22px;border-bottom:1px solid var(--line)}
+.cv ul{list-style:none;margin:0;padding:0}.cv li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;padding-bottom:7px}
+/* artistic research */
+#research{container-type:inline-size;--r:25.2cqw}
+#research .three{grid-template-columns:25.1% minmax(0,1fr)}
+#research .heads,#research .proj{display:grid;grid-template-columns:minmax(0,calc(100% - var(--r))) var(--r)}
+#research .heads{position:sticky;top:0;z-index:3;background:var(--bg)}
+#research .heads .hd{position:static;margin:0 var(--gap)}
+#research .media{padding:22px var(--gap) 56px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--gap);align-items:end;align-content:start}
+#research figure{grid-column:span 6}#research .h{grid-column:span 3}#research .n{grid-column:span 2}#research .b{grid-column:span 4}
+#research figure img{width:100%;height:auto;cursor:zoom-in}#research iframe{display:block;width:100%;aspect-ratio:16/9;border:0;background:#1a1a19}
+.ph{background:#e9eae2;display:grid;place-content:center}.ph.v{background:#1a1a19;color:#fffff8}
+#research figcaption{padding-top:6px;font-size:var(--f-info)}
+#research .txt{padding:22px var(--gap) 40px}#research .txt>div{position:sticky;top:calc(var(--head) + 22px)}
+#research .proj+.proj .media,#research .proj+.proj .txt{position:relative}
+#research .proj+.proj .media::before,#research .proj+.proj .txt::before{content:"";position:absolute;top:0;left:var(--gap);right:var(--gap);height:1px;background:var(--line)}
+#research .lines{position:relative;min-height:100vh}
+#research .lines::before,#research .lines::after{content:"";position:absolute;z-index:4;top:24px;bottom:0;width:1px;background:var(--line)}
+#research .lines::before{left:0}#research .lines::after{right:var(--r)}
+/* one painting, enlarged on a colour */
+#one{position:fixed;inset:0;z-index:20;display:grid;grid-template-columns:1fr auto 1fr;align-content:center;align-items:center;padding:clamp(20px,4.5vh,44px) clamp(10px,2vw,32px);transition:background-color .45s;background:var(--bg);--v:calc(2*clamp(20px,4.5vh,44px))}
+#one.pick{padding-bottom:104px;--v:calc(clamp(20px,4.5vh,44px) + 104px)}
+#close{justify-self:end;margin-right:clamp(8px,2vw,32px);text-decoration:none;font-size:34px;line-height:1;width:44px;height:44px;display:grid;place-items:center}
+#big{width:auto;height:auto;max-width:calc(100vw - 2*(var(--info) + 6px + clamp(10px,2vw,32px)));max-height:calc(100vh - var(--v));max-height:calc(100svh - var(--v))}
+#one.pick #big{cursor:crosshair}
+#big-cap{align-self:end;margin-left:6px}
+#bar{position:fixed;z-index:30;left:50%;bottom:12px;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 20px);background:#111;color:#fff;font-weight:400;font-size:13px;padding:10px 14px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+#bar p{margin:0;min-width:150px}#bar :focus-visible{outline-color:#fff}
+#sw{display:flex;gap:5px;flex-wrap:wrap}#sw button{width:30px;height:44px;font-size:12px;text-align:center}#sw b{display:block;height:26px;margin-bottom:2px;border:1px solid #777}
+#sw [aria-pressed=true] b{outline:2px solid #fff;outline-offset:1px}#copy{text-decoration:underline;text-underline-offset:3px;min-height:40px}
+/* the private colour page */
+#colours{padding:40px max(16px,3vw) 100px;max-width:1100px;font-size:14px}#colours h1{margin-bottom:14px}#colours>p{max-width:62ch;margin-bottom:30px}
+.crow{display:grid;grid-template-columns:150px minmax(0,1fr);gap:26px;padding:26px 0;border-top:1px solid var(--line)}
+.crow img{width:100%;height:auto}.ten{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:8px}
+.ten a{text-decoration:none;text-align:center;font-weight:400;font-size:14px}.ten b{display:block;height:74px;margin-bottom:6px}
+.ten a[aria-current]{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+#strip{position:fixed;z-index:40;left:var(--gap);bottom:14px;background:#111;color:#fff;font-weight:400;font-size:13px;padding:10px 12px;display:grid;gap:8px;width:calc(22% - 2*var(--gap));max-width:200px}
+#strip a{padding:4px 0}body:has(#colours:not([hidden])) #strip{left:auto;right:var(--gap)}body.zoom #strip{display:none!important}
+@media(max-width:1000px){.three{grid-template-columns:22% minmax(0,1fr) 27%}:root{--f-head:14px;--f-menu:13px;--info:144px}
+ .grid .in{gap:44px 14px}.cv>div{grid-template-columns:minmax(0,1fr);gap:0}
+ #research{--r:27cqw}#research .three{grid-template-columns:22% minmax(0,1fr)}}
+@media(max-width:640px){
+ :root{--head:56px;--f-head:16px;--f-menu:14px;--f-text:13px;--f-info:13px;--info:158px}form input,form textarea{font-size:16px}
+ .three{display:block}.side{position:static;height:auto;overflow:visible;padding-inline:16px}.mid{padding-inline:16px}.mid::before,.mid::after{display:none}
+ .hd{padding-bottom:4px}.links{display:flex;flex-wrap:wrap;column-gap:20px}.links a{padding:12px 0}.side .body{padding:4px 0 0}
+ .onlyphone{display:inline}#home>.about{display:none}
+ .scroll .work,.scroll .work:last-child{display:block;min-height:0;padding:16px 0 40px}.scroll .cap{width:auto;padding-top:8px;display:block}
+ .grid .in{--u:max((100cqw - 166px)/40,6.4px)}
+ #research .three{display:block}#research .heads{grid-template-columns:1fr}#research .heads .hd{margin:0 16px}#research .heads .hd+.hd{display:none}#research .proj{display:flex;flex-direction:column-reverse}#research .media{padding-inline:16px}#research .txt{padding:22px 16px 0}#research .lines::before,#research .lines::after,#research .proj+.proj .media::before{display:none}#research .txt>div{position:static}
+ #one,#one.pick{grid-template-columns:1fr;padding:56px 16px 24px}#one.pick{padding-bottom:150px}#close{position:absolute;left:8px;top:8px;margin:0}#big-cap{width:auto;margin:8px 0 0}#big{max-width:calc(100vw - 32px);max-height:calc(100svh - 160px);justify-self:center}#one.pick #big{max-height:calc(100svh - 290px)}
+ #bar{left:0;right:0;bottom:0;transform:none;width:auto;max-width:none}.crow{grid-template-columns:80px minmax(0,1fr);gap:14px}.ten{grid-template-columns:repeat(5,minmax(0,1fr))}.ten b{height:48px}
+ #strip,body:has(#colours:not([hidden])) #strip{left:0;right:0;bottom:0;width:auto;max-width:none;display:flex;gap:16px;padding:6px 16px;align-items:center}#strip a{padding:8px 0}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="three" id="home">
+  <header class="side"><div class="hd"><h1><a href="#paintings">{{NAME}}</a></h1></div><nav class="body links" aria-label="Main">{{NAV}}</nav></header>
+  <main class="mid" id="mid">
+    <div class="hd"><h2 id="mid-h">Paintings</h2><a class="back" id="mid-back" href="#paintings" aria-label="Back to paintings" hidden>←</a></div>
+    <section data-v="paintings" id="works" class="{{LAYOUT}}" aria-label="Paintings">{{WORKS}}</section>
+    <section data-v="contact" hidden><form id="form">
+      <label>Name<input id="f-name" name="name" required autocomplete="name"></label>
+      <label>Email<input id="f-email" name="email" type="email" required autocomplete="email"></label>
+      <label>Message<textarea id="f-msg" name="message" required></textarea></label>
+      <input class="bot" type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <button id="send">Send</button><p id="sent" role="status"></p></form></section>
+    <section data-v="cv" class="cv" hidden>{{CV}}</section>
+    <section data-v="about" class="rich" hidden><div class="body">{{ABOUT}}</div></section>
+  </main>
+  <aside class="side about"><div class="hd"><h2>About</h2></div><div class="body rich">{{ABOUT}}</div></aside>
+</div>
+
+<div id="research" hidden><div class="three">
+  <header class="side"><div class="hd"><h1><a href="#paintings">{{NAME}}</a></h1></div>
+    <nav class="body links" aria-label="Research projects"><a href="#paintings" aria-label="Back to paintings" style="padding:0 12px 16px 0"><svg viewBox="-2 -2 68 119" width="18" height="32" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M51 0L0 63L64 115"/></svg></a><span class="links">{{PLIST}}</span></nav></header>
+  <main class="lines"><div class="heads"><div class="hd"><h2>Artistic research</h2></div><div class="hd"><h2>Project</h2></div></div><div class="rich">{{PROJECTS}}</div></main>
+</div></div>
+
+<main id="colours" hidden><h1>Background colours</h1><p>Ten colours taken from each painting. Choose one to see it full screen, then pick the same number in the editor. If none of them works, click any spot on the enlarged painting to get its colour code, and paste that into the editor instead.</p>{{COLOURS}}</main>
+
+<div id="one" role="dialog" aria-modal="true" aria-label="Enlarged image" hidden><a href="#paintings" id="close" aria-label="Back"><svg viewBox="-2 -2 68 119" width="18" height="32" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M51 0L0 63L64 115"/></svg></a><img id="big" alt=""><div class="cap" id="big-cap"></div></div>
+<div id="bar" hidden><p id="hint" role="status"></p><div id="sw"></div><button id="copy">Copy code</button></div>
+{{STRIP}}
+<script id="data" type="application/json">{{DATA}}</script>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],D=JSON.parse($("#data").textContent),root=document.documentElement;
+const scroll=$("#works").className=="scroll",wide=()=>innerWidth>640;
+const head=()=>$("#mid .hd").offsetHeight;
+// Scrolling always carries on in its own direction and settles on the next painting. A painting taller
+// than the screen has two resting points: its top, and its lower edge with the next one showing.
+const calm=()=>matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth";let rest=0,timer,cur=null,view="paintings";
+function points(){
+  const H=head(),peek=innerHeight*.06,P=[],w=$$(".work");
+  w.forEach((f,k)=>{const t=f.getBoundingClientRect().top+scrollY,a=t-H,n=w[k+1];P.push({y:a,k});if(n){const e=n.getBoundingClientRect().top+scrollY+22+Math.min(58,Math.max(30,peek))-innerHeight;if(e>a+24)P.push({y:e,k})}else if(f.offsetHeight>innerHeight-H+24)P.push({y:root.scrollHeight-innerHeight,k})});
+  return P;
+}
+function settle(){
+  if(!scroll||!wide()||cur||view!="paintings")return;
+  const y=scrollY,d=y-rest;if(Math.abs(d)<12)return;
+  const P=points(),max=root.scrollHeight-innerHeight,ahead=d>0?P.find(p=>p.y>=y-2):P.filter(p=>p.y<=y+2).pop();
+  rest=y;if(!ahead)return;
+  const back=d>0?P.filter(p=>p.y<y).pop():P.find(p=>p.y>y),inside=back&&back.k==ahead.k,t=Math.max(0,Math.min(max,ahead.y));
+  if(inside&&Math.abs(t-y)>innerHeight*.25)return; // still looking down a tall painting: stay put
+  rest=t;if(Math.abs(t-y)>1)scrollTo({top:t,behavior:calm()});
+}
+if("onscrollend"in window)addEventListener("scrollend",settle);else addEventListener("scroll",()=>{clearTimeout(timer);timer=setTimeout(settle,170)},{passive:true});
+// Clicking the painting that is peeking in scrolls to it instead of enlarging it
+const ahead=f=>scroll&&wide()&&f.getBoundingClientRect().top>head()+innerHeight*.4;
+const mark=()=>$$(".work").forEach(f=>f.classList.toggle("next",ahead(f)));addEventListener("scroll",mark,{passive:true});
+$("#works").addEventListener("click",e=>{const f=e.target.closest(".work");if(f&&ahead(f)){e.preventDefault();f.scrollIntoView({behavior:calm()})}});
+// Enlarged view
+const lum=h=>{const v=[1,3,5].map(k=>parseInt(h.slice(k,k+2),16));return(.299*v[0]+.587*v[1]+.114*v[2])/255};
+let y={},picking=false,pick=null,ctx=null;
+function ground(c){const o=$("#one");o.style.backgroundColor=c;o.style.color=lum(c)>.5?"#0b0b0b":"#fffff8"}
+async function openOne(id){
+  const p=D.works[id],b=$("#big"),t0=$(`#${view=="colours"?"colours":view=="artistic-research"?"research":"works"} a[href="#${id}"] img`),from=t0?.getBoundingClientRect(),first=$("#one").hidden;
+  cur=id;picking=view=="colours";document.body.classList.add("zoom");root.style.overflow="hidden";
+  b.src=p.src;b.width=p.w;b.height=p.h;b.alt=p.t;$("#big-cap").innerHTML=p.cap||"";$("#close").href="#"+(picking?"colours":p.back);$("#one").classList.toggle("pick",picking);$("#one").hidden=false;
+  if(picking){bar(pick||p.bg);sampler(id)}else{$("#bar").hidden=true;ground(p.bg)}
+  $("#close").focus({preventScroll:true,focusVisible:false});
+  if(first&&from?.width&&!matchMedia("(prefers-reduced-motion:reduce)").matches){try{await b.decode()}catch(e){}if(cur!=id)return;const t=b.getBoundingClientRect();b.animate([{transformOrigin:"0 0",transform:`translate(${from.left-t.left}px,${from.top-t.top}px) scale(${from.width/t.width})`},{transformOrigin:"0 0",transform:"none"}],{duration:450,easing:"cubic-bezier(.2,.7,.2,1)"})}
+}
+// Choosing colours (only when opened from the colour page)
+function bar(c){
+  pick=c;ground(c);const P=D.pals[cur]||[],n=P.indexOf(c);$("#bar").hidden=false;
+  $("#hint").textContent=n<0?"Your own colour: "+c:`Colour ${n+1}: ${c}`;$("#copy").textContent="Copy code";
+  $("#sw").innerHTML=P.map((k,i)=>`<button data-c="${k}" aria-label="Colour ${i+1}" aria-pressed="${k==c}"><b style="background:${k}"></b>${i+1}</button>`).join("");
+}
+$("#sw").onclick=e=>{const b=e.target.closest("button");if(b)bar(b.dataset.c)};
+$("#copy").onclick=async()=>{try{await navigator.clipboard.writeText(pick);$("#copy").textContent="Copied"}catch(e){$("#copy").textContent="Copy it from the left"}};
+$("#colours").addEventListener("click",e=>{const a=e.target.closest("[data-c]");if(a)pick=a.dataset.c});
+async function sampler(id){
+  ctx=null;if(!window.THUMBS)await new Promise(r=>{const s=document.createElement("script");s.src="thumbs.js";s.onload=s.onerror=r;document.head.append(s)});
+  if(!window.THUMBS?.[id])return;const i=new Image();i.src=THUMBS[id];await i.decode();if(cur!=id)return;
+  const c=document.createElement("canvas");c.width=i.width;c.height=i.height;ctx=c.getContext("2d",{willReadFrequently:true});ctx.drawImage(i,0,0);
+}
+$("#big").onclick=e=>{if(!picking||!ctx)return;const r=e.target.getBoundingClientRect(),W=ctx.canvas.width,H=ctx.canvas.height,X=Math.max(0,Math.min(W-2,(e.clientX-r.left)/r.width*W|0)),Y=Math.max(0,Math.min(H-2,(e.clientY-r.top)/r.height*H|0)),d=ctx.getImageData(X,Y,2,2).data;bar("#"+[0,1,2].map(k=>Math.round((d[k]+d[k+4]+d[k+8]+d[k+12])/4).toString(16).padStart(2,"0")).join(""))};
+// Pages
+const names={paintings:"Paintings",contact:"Contact",cv:"CV",about:"About"};
+function route(){
+  const h=decodeURIComponent(location.hash.slice(1));
+  if(D.works[h]){if(view!="colours"){const v=D.works[h].back;if(v!=view)go(v)}openOne(h);return}
+  const was=cur;cur=null;pick=null;$("#one").hidden=$("#bar").hidden=true;document.body.classList.remove("zoom");root.style.overflow="";
+  const proj=/^project-/.test(h)&&document.getElementById(h),v=proj||h=="artistic-research"?"artistic-research":h=="colours"||names[h]?h:"paintings";
+  if(v!=view)go(v);
+  if(proj)proj.scrollIntoView();
+  if(was)$$(`a[href="#${was}"]`).find(a=>a.offsetParent)?.focus({preventScroll:true,focusVisible:false});
+}
+function go(v){
+  y[view]=scrollY;view=v;
+  $("#home").hidden=!names[v];$("#research").hidden=v!="artistic-research";$("#colours").hidden=v!="colours";
+  if(names[v]){$$("[data-v]").forEach(s=>s.hidden=s.dataset.v!=v);$("#mid-h").textContent=names[v];$("#mid-back").hidden=v=="paintings"}
+  $$("#home nav a").forEach(a=>a.getAttribute("href")=="#"+v?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
+  rest=v=="paintings"?y[v]||0:0;scrollTo(0,rest);mark();
+}
+addEventListener("hashchange",route);
+$$("h1 a").forEach(a=>a.addEventListener("click",()=>{y.paintings=rest=0;if(view=="paintings")scrollTo(0,0)}));
+addEventListener("keydown",e=>{
+  if(!cur)return;const g=D.groups.find(g=>g.includes(cur)),i=g.indexOf(cur),n=g.length;
+  if(e.key=="Escape")location.hash=$("#close").getAttribute("href");
+  if(!picking&&n>1&&(e.key=="ArrowRight"||e.key=="ArrowLeft"))location.replace("#"+g[(i+(e.key=="ArrowRight"?1:n-1))%n]);
+  if(e.key=="Tab"){const f=[$("#close"),...(picking?$$("#bar button"):[])],k=f.indexOf(document.activeElement);e.preventDefault();f[(k+(e.shiftKey?-1:1)+f.length)%f.length].focus()}
+});
+// Contact form
+$("#form").onsubmit=async e=>{
+  e.preventDefault();const f=e.target,s=$("#sent"),b=$("#send");
+  if(!D.key){s.textContent="This form isn't connected yet, so nothing was sent.";return}
+  b.disabled=true;s.textContent="Sending…";
+  try{
+    const r=await fetch("https://api.web3forms.com/submit",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({access_key:D.key,subject:"Website message from "+f.elements.name.value,from_name:D.name+" website",name:f.elements.name.value,email:f.elements.email.value,message:f.elements.message.value,botcheck:f.botcheck.checked})});
+    const j=await r.json();if(!r.ok||!j.success)throw 0;f.reset();s.textContent="Thank you. Your message has been sent.";
+  }catch(_){s.textContent="Sorry, your message didn't send. Please try again in a moment."}
+  b.disabled=false;
+};
+route();mark();
+}
+</script>
+</body>
+</html>

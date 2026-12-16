@@ -1,0 +1,152 @@
+# Editing forms for Pages CMS (app.pagescms.org)
+media:
+  input: uploads
+  output: /uploads
+  label: Images
+  extensions: [jpg, jpeg, png, webp]
+  rename: safe
+  maxsize: 15MB
+
+components:
+  background:
+    type: select
+    label: Background colour
+    description: Which of the ten colours from this image to show behind it when enlarged. See them numbered on your site at /#colours. Colour 1 is used until you choose.
+    default: '1'
+    options:
+      values:
+        - { value: '1', label: Colour 1 }
+        - { value: '2', label: Colour 2 }
+        - { value: '3', label: Colour 3 }
+        - { value: '4', label: Colour 4 }
+        - { value: '5', label: Colour 5 }
+        - { value: '6', label: Colour 6 }
+        - { value: '7', label: Colour 7 }
+        - { value: '8', label: Colour 8 }
+        - { value: '9', label: Colour 9 }
+        - { value: '10', label: Colour 10 }
+  background_code:
+    type: string
+    label: Or your own colour code
+    description: 'Only if none of the ten works. Paste a code such as #dbdca5. This replaces the number above. Leave empty to use the number.'
+    pattern:
+      regex: '^(#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6}))?$'
+      message: 'Use a colour code such as #dbdca5'
+
+content:
+  - name: paintings
+    label: Paintings
+    description: Drag to change the order on the homepage. New paintings are added at the bottom of this list.
+    type: file
+    path: content/paintings.json
+    format: json
+    fields:
+      - name: paintings
+        label: Paintings
+        type: object
+        list:
+          collapsible:
+            collapsed: true
+            summary: '{index}. {title}'
+        fields:
+          - { name: title, label: Title, type: string, required: true }
+          - { name: image, label: Image, type: image, required: true, description: 'About 2500 pixels on the longest side is plenty. Files you upload are public, so avoid print-quality versions.' }
+          - { name: medium, label: Medium, type: string, description: 'For example: acrylic on canvas' }
+          - { name: width, label: Width in inches, type: number, options: { min: 0 } }
+          - { name: height, label: Height in inches, type: number, options: { min: 0 } }
+          - { name: year, label: Year, type: string }
+          - { name: background, component: background }
+          - { name: background_code, component: background_code }
+          - { name: first, label: Show at the top, type: boolean, default: false, description: Puts this painting first on the homepage without dragging it up the list. }
+          - { name: hidden, label: Hide from website, type: boolean, default: false }
+
+  - name: research
+    label: Artistic research
+    description: Opens from the artistic research link in your About text. The page says "Projects coming soon" until you add one.
+    type: file
+    path: content/research.json
+    format: json
+    fields:
+      - name: projects
+        label: Projects
+        type: object
+        list:
+          collapsible:
+            collapsed: true
+            summary: '{index}. {title}'
+        fields:
+          - { name: title, label: Title, type: string, required: true }
+          - { name: materials, label: Materials or medium, type: string }
+          - { name: place, label: Place, type: string }
+          - { name: year, label: Year, type: string }
+          - { name: text, label: Text, type: rich-text, options: { media: false } }
+          - name: media
+            label: Images and videos
+            description: They appear on the page in this order. Drag to rearrange.
+            type: object
+            list: { collapsible: { collapsed: false, summary: 'Item {index}' } }
+            fields:
+              - { name: image, label: Image, type: image }
+              - { name: vimeo, label: Or a Vimeo link, type: string, description: 'For example: https://vimeo.com/123456789' }
+              - name: size
+                label: Width on the page
+                type: select
+                default: full
+                options:
+                  values:
+                    - { value: full, label: Full width }
+                    - { value: two-thirds, label: Two thirds }
+                    - { value: half, label: Half }
+                    - { value: third, label: One third }
+              - { name: caption, label: Caption, type: string }
+          - { name: background, component: background }
+          - { name: background_code, component: background_code }
+          - { name: hidden, label: Hide from website, type: boolean, default: false }
+
+  - name: about
+    label: About
+    type: file
+    path: content/about.json
+    format: json
+    fields:
+      - { name: text, label: About text, type: rich-text, options: { media: false }, description: 'Keep #artistic-research as the link for your artistic research page.' }
+
+  - name: cv
+    label: CV
+    type: file
+    path: content/cv.json
+    format: json
+    fields:
+      - name: sections
+        label: Sections
+        type: object
+        list: { collapsible: { collapsed: true, summary: '{heading}' } }
+        fields:
+          - { name: heading, label: Heading, type: string, required: true }
+          - name: entries
+            label: Entries
+            type: object
+            list: { collapsible: { collapsed: false, summary: '{year} {text}' } }
+            fields:
+              - { name: year, label: Year, type: string }
+              - { name: text, label: Text, type: string }
+
+  - name: settings
+    label: Settings
+    type: file
+    path: content/settings.json
+    format: json
+    fields:
+      - { name: name, label: Your name, type: string, required: true }
+      - { name: description, label: Description for Google and link previews, type: text }
+      - name: homepage
+        label: Homepage
+        type: select
+        default: scroll
+        options:
+          values:
+            - { value: scroll, label: One painting at a time }
+            - { value: grid, label: Grid }
+      - { name: instagram, label: Instagram, type: string, description: 'Your handle, such as @name. The link appears once this is filled in.' }
+      - { name: contact_key, label: Contact form access key, type: string, description: From web3forms.com. Messages go to the email address you used there. }
+      - { name: address, label: Website address, type: string, description: 'Your domain, once it is connected. Used for link previews.' }

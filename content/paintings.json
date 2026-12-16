@@ -1,0 +1,64 @@
+{
+  "paintings": [
+    {
+      "title": "fountain of collapsed time",
+      "image": "/uploads/fountain-of-collapsed-time.jpg",
+      "medium": "acrylic on canvas",
+      "width": 30,
+      "height": 40,
+      "year": "2026",
+      "background": "1",
+      "background_code": "",
+      "first": false,
+      "hidden": false
+    },
+    {
+      "title": "a doorway",
+      "image": "/uploads/a-doorway.jpg",
+      "medium": "",
+      "width": null,
+      "height": null,
+      "year": "",
+      "background": "1",
+      "background_code": "",
+      "first": false,
+      "hidden": false
+    },
+    {
+      "title": "many moons",
+      "image": "/uploads/many-moons.jpg",
+      "medium": "",
+      "width": null,
+      "height": null,
+      "year": "2025",
+      "background": "1",
+      "background_code": "",
+      "first": false,
+      "hidden": false
+    },
+    {
+      "title": "towards a liquid unfolding",
+      "image": "/uploads/towards-a-liquid-unfolding.jpg",
+      "medium": "",
+      "width": null,
+      "height": null,
+      "year": "2026",
+      "background": "1",
+      "background_code": "",
+      "first": false,
+      "hidden": false
+    },
+    {
+      "title": "widening circles",
+      "image": "/uploads/widening-circles.jpg",
+      "medium": "",
+      "width": null,
+      "height": null,
+      "year": "",
+      "background": "1",
+      "background_code": "",
+      "first": false,
+      "hidden": false
+    }
+  ]
+}
