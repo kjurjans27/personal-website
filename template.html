@@ -290,7 +290,7 @@ if(D.spill&&scroll){
     const second=right.slice(1).find(q=>q.c!=right[0].c&&Math.abs(q.y-right[0].y)>36);[right[0],second].filter(Boolean).forEach((q,k)=>{
       let y1=k?Math.max(floor+R(34,90),q.y+R(-50,40)):floor;
       if(y1>C.top-14&&q.y<C.top){acts.push(line(B.right-1,q.y,M.right,Math.min(q.y+R(-30,20),C.top-14),M.right+gap*.8,q.c,k*5200));return}
-      y1=Math.min(y1,innerHeight-50);acts.push(line(B.right-1,q.y,M.right+2,y1,k?M.right+(innerWidth-M.right)*R(.45,.8):innerWidth-gap,q.c,k*5200));
+      y1=Math.min(y1,innerHeight-50);acts.push(line(B.right-1,q.y,M.right+2,y1,k?M.right+(root.clientWidth-M.right)*R(.45,.8):root.clientWidth-gap,q.c,k*5200));
     });
     // left: one pool over the grey line, then one line into the empty part of the column
     const pools=E[0].map(([a,b,c])=>({a:B.top+B.height*a,b:B.top+B.height*b,c})).map(q=>({...q,a:Math.max(q.a,top),b:Math.min(q.b,low)})).filter(q=>q.b-q.a>26&&good(q.c)&&q.a>Menu.bottom+10).sort((a,b)=>sharp(b.c)-sharp(a.c)+R(-50,50));
@@ -298,9 +298,9 @@ if(D.spill&&scroll){
     const left=seams(0).filter(q=>free(q.y,80)).sort(()=>R(-1,1))[0];
     if(left)acts.push(line(B.left+1,left.y,M.left-2,Math.max(Menu.bottom+26,left.y+R(-40,40)),gap+(M.left-gap)*R(.1,.45),left.c,7600));
     if(!acts.length)return;
-    clearTimeout(clear);const q=Math.min(2,devicePixelRatio||1);cv.width=innerWidth*q;cv.height=innerHeight*q;const still=calm()=="auto",t0=performance.now(),end=Math.max(...acts.map(a=>a.at+a.time));
+    clearTimeout(clear);const q=Math.min(2,devicePixelRatio||1);cv.width=root.clientWidth*q;cv.height=innerHeight*q;const still=calm()=="auto",t0=performance.now(),end=Math.max(...acts.map(a=>a.at+a.time));
     cv.classList.add("on");
-    (function frame(now){const t=still?end:(now??t0)-t0;g.setTransform(q,0,0,q,0,0);g.clearRect(0,0,innerWidth,innerHeight);for(const a of acts)if(t>=a.at)a.draw(Math.min(1,(t-a.at)/a.time));if(t<end)raf=requestAnimationFrame(frame)})();
+    (function frame(now){const t=still?end:(now??t0)-t0;g.setTransform(q,0,0,q,0,0);g.clearRect(0,0,root.clientWidth,innerHeight);for(const a of acts)if(t>=a.at)a.draw(Math.min(1,(t-a.at)/a.time));if(t<end)raf=requestAnimationFrame(frame)})();
   }
   addEventListener("scroll",begin,{passive:true});addEventListener("resize",begin);addEventListener("hashchange",()=>setTimeout(begin,60));document.addEventListener("visibilitychange",begin);begin();
 }
