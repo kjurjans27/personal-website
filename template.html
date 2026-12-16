@@ -288,7 +288,7 @@ if(D.spill&&scroll){
   const enlarge=f=>{const id=f.querySelector("a").getAttribute("href").slice(1);if(shown.has(id))return;const go=()=>{
     const quiet=performance.now()-still;if(quiet<2500){later=setTimeout(go,2600-quiet);return}
     if(cur||view!="paintings"||document.hidden)return;shown.add(id);byItself=true;location.hash=id};later=setTimeout(go,2000)};
-  const stop=()=>{clearTimeout(wait);clearTimeout(later);cancelAnimationFrame(raf);cv.classList.remove("on")};
+  let turn=0;const stop=()=>{clearTimeout(wait);clearTimeout(later);turn++;cancelAnimationFrame(raf);cv.classList.remove("on")};
   const begin=()=>{stop();if(wide()&&!cur&&view=="paintings"&&!document.hidden)wait=setTimeout(spill,5000)};
   const inside=(b,x,y,m)=>x>b.left-m&&x<b.right+m&&y>b.top-m&&y<b.bottom+m;
   // The path of one line: it leaves at the painting's own angle, then wanders off in long uneven curves with a personality of its own.
@@ -335,75 +335,39 @@ if(D.spill&&scroll){
         if(again){const j=i-again.n;if(j>=again.from&&j<again.from+again.n)mark(j,again.off*W*.5,W*.55,.62)}}
     }};
   }
-  // Some paintings have a transformation of their own instead of lines (content/extensions.json): the paint itself carries on past the canvas.
-  // Every brush stroke takes its colours from the painting just inside the edge, and follows the outline of the shape the way a hand would.
-  const paints={};for(const[id,w]of Object.entries(D.works))for(const s of w.grow||[]){const i=new Image();i.onload=()=>{const c=document.createElement("canvas");c.width=i.width;c.height=i.height;const k=c.getContext("2d",{willReadFrequently:true});k.drawImage(i,0,0);paints[id+s.points]={w:i.width,h:i.height,d:k.getImageData(0,0,i.width,i.height).data}};i.src=s.paint}
-  const mix=(a,b,t)=>a.map((v,k)=>v+(b[k]-v)*t),bright=c=>.3*c[0]+.59*c[1]+.11*c[2],css=(c,d=0)=>`rgb(${c.map(v=>Math.max(0,Math.min(255,v+d|0)))})`;
-  function region(shape,paint,B){
-    const U=B.width,loose_=R(.94,1.06),side=shape.edge!="top",raw=shape.points.map(([x,y],i,a)=>{const end=!i||i==a.length-1||(shape.edge=="top"?y:x)==0,j=end?0:1;return[B.left+(side?x*loose_:x)*U+j*R(-.004,.004)*U,B.top+(side?y:y*loose_)*B.height+j*R(-.004,.004)*U]});
-    // a smooth outline through the points
-    const rim=[];for(let i=0;i<raw.length-1;i++){const[a,b,c,d]=[raw[Math.max(0,i-1)],raw[i],raw[i+1],raw[Math.min(raw.length-1,i+2)]],sharp=shape.brush=="dots"&&i>=raw.length-2||shape.brush=="water"&&!side&&!i;for(let t=0;t<1;t+=.2)rim.push(sharp?[b[0]+(c[0]-b[0])*t,b[1]+(c[1]-b[1])*t]:[0,1].map(k=>.5*(2*b[k]+(c[k]-a[k])*t+(2*a[k]-5*b[k]+4*c[k]-d[k])*t*t+(3*b[k]-a[k]-3*c[k]+d[k])*t*t*t)))}
-    rim.push(raw[raw.length-1]);
-    const xs=rim.map(p=>p[0]),ys=rim.map(p=>p[1]),box=[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)];
-    const inside=(x,y)=>{let c=false;for(let i=0,j=rim.length-1;i<rim.length;j=i++){const[a,b]=rim[i],[e,f]=rim[j];if(b>y!=f>y&&x<(e-a)*(y-b)/(f-b)+a)c=!c}return c};
-    const free=rim.map(p=>side?B.left-p[0]>1:B.top-p[1]>1&&(shape.brush=="dots"?p[0]<raw[raw.length-1][0]-1:p[0]>raw[0][0]+1)),tide=[R(.018,.03)*U,R(0,6.3),R(.25,.5),R(.03,.05)*U,R(0,6.3)];
-    const near=(x,y)=>{let n=1e9,k=0;for(let i=0;i<rim.length;i++)if(free[i]){const d=Math.hypot(x-rim[i][0],y-rim[i][1]);if(d<n){n=d;k=i}}const a=rim[Math.max(0,k-2)],b=rim[Math.min(rim.length-1,k+2)];
-      let h=Math.atan2(b[1]-a[1],b[0]-a[0]);if(side)return[n,h];
-      // along the outline at the rim, then loosening into slow waves that run across, as the water does in the painting
-      if(h>Math.PI/2)h-=Math.PI;if(h<-Math.PI/2)h+=Math.PI;const w=Math.exp(-n/(U*.016)),sea=tide[2]*(Math.sin(y/tide[0]+tide[1])+Math.sin(x/tide[3]+tide[4]));return[n,h*w+sea*(1-w)]};
-    const out=(x,y)=>side?B.left-x:B.top-y,[fx,fy,fw,fh]=shape.from;
-    // the colour found by folding the spot back over the edge of the canvas, give or take a little
-    const colour=(x,y,j=.012)=>{let u=((side?out(x,y):x-B.left)/U+R(-j,j)-fx)/fw,v=((side?y-B.top:out(x,y))/B.height+R(-j,j)-fy)/fh;u=Math.abs(u)%2;v=Math.abs(v)%2;if(u>1)u=2-u;if(v>1)v=2-v;const q=((Math.min(paint.h-1,v*paint.h|0))*paint.w+Math.min(paint.w-1,u*paint.w|0))*4;return[paint.d[q],paint.d[q+1],paint.d[q+2]]};
-    const spot=()=>{for(let n=0;n<200;n++){const x=R(box[0],box[2]),y=R(box[1],box[3]);if(inside(x,y))return[x,y]}return raw[0]};
-    return{U,rim,box,inside,near,colour,spot,out,reach:side?B.left-box[0]:B.top-box[1]};
-  }
-  // One stroke of a loaded brush: many bristles, each with its own colour, that run dry one after another
-  function stroke(z,x,y,w,length,slack,tone,bend,own){
-    const trace=dir=>{const p=[];let a=x,b=y,th=null;for(let d=0;d<length/2;d+=1.5){const[n,t]=z.near(a,b);let h=t+bend+(dir<0?Math.PI:0);if(th!=null){while(h-th>Math.PI)h-=2*Math.PI;while(h-th<-Math.PI)h+=2*Math.PI;if(Math.abs(h-th)>1.4)break;h=th+(h-th)*.25}th=h;a+=Math.cos(h)*1.5;b+=Math.sin(h)*1.5;if(!z.inside(a,b)&&z.near(a,b)[0]>slack&&z.out(a,b)>0||z.out(a,b)<-w)break;p.push([a,b])}return p};
-    const p=[...trace(-1).reverse(),[x,y],...trace(1)];if(Math.random()<.5)p.reverse();if(p.length*1.5<w*1.6)return null;
-    const base=tone(x,y),n=Math.max(3,w*1.5|0),press=uneven(9,40),hair=Array.from({length:n},(_,k)=>{const f=(k+.5)/n*2-1;return{f,c:css(mix(base,z.colour(x,y+f*w/2,.006),own?R(0,.22):R(.1,.6)),R(-9,9)+(Math.abs(f)>.75?R(-4,12):0)),dry:R(.62,1.25)-Math.abs(f)*.22,wet:uneven(5,26),from:Math.abs(f)*.03+R(0,.1),g:R(.7,1.35)}});let done=1;
-    return{n:p.length,draw(e){const to=e>=1?p.length-1:p.length*e|0;g.lineCap="round";
-      for(;done<=to;done++){const a=p[done-1],b=p[done],u=done/p.length,L=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/L,ny=(b[0]-a[0])/L,ww=w/2*(.55+.45*Math.min(1,u*5))*(1-.35*Math.max(0,u-.7)/.3)*(1+.12*press(done));
-        for(const h of hair){if(u<h.from||u>h.dry||u>.35&&h.wet(done)<-.75+u*.35)continue;const o=h.f*ww;g.globalAlpha=.92;g.strokeStyle=h.c;g.lineWidth=h.g*Math.max(.9,w/n*1.25);g.beginPath();g.moveTo(a[0]+nx*o,a[1]+ny*o);g.lineTo(b[0]+nx*o,b[1]+ny*o);g.stroke()}}}};
-  }
-  function paintOut(id,shapes,B,time){
-    const jobs=[],pick=(z,x,y,n,up,j=.02)=>{let best=null;for(let i=0;i<n;i++){const c=z.colour(x,y,j);if(!best||up*(bright(c)-bright(best))>0)best=c}return best};
-    const blue=(z,x,y)=>{let best,top=-1e9;for(let i=0;i<9;i++){const c=z.colour(x,y,.03),v=c[2]-1.25*(c[0]+c[1])/2;if(v>top){top=v;best=c}}return best};
-    for(const[k,s]of shapes.entries()){
-      const paint=paints[id+s.points];if(!paint)continue;const z=region(s,paint,B),U=z.U,area=(z.box[2]-z.box[0])*(z.box[3]-z.box[1]),dots=s.brush=="dots",from=s.edge=="left"?.3:0,to=s.edge=="left"?.8:1;
-      const soft=(x,y)=>{let c=[0,0,0];for(let i=0;i<6;i++)c=mix(c,z.colour(x,y,.01),1/(i+1));return c};
-      const lay=(count,w,len,slack,tone,bend,a,b)=>{const set=[];for(let n=0;n<count;n++){const[x,y]=z.spot(),q=stroke(z,x,y,w*R(.7,1.25),len*R(.6,1.3),slack,tone,R(-bend,bend),dots);if(q)set.push([z.out(x,y)/z.reach+(dots?(x-z.box[0])/(z.box[2]-z.box[0])*.8:0)+R(0,.45),q])}
-        set.sort((p,q)=>p[0]-q[0]).forEach(([,q],i)=>jobs.push({at:(from+(to-from)*(a+(b-a)*i/set.length))*time,time:Math.max(90,q.n*R(4,8)),q}))};
-      if(dots){
-        // the pale ground first, then the dots pressed in one by one
-        lay(area/(U*U)*2100+8,U*.026,U*.16,1,(x,y)=>pick(z,x,y,12,1),.2,0,.34);
-        lay(area/(U*U)*1500+6,U*.013,U*.1,1.5,(x,y)=>mix(pick(z,x,y,18,1),soft(x,y),Math.random()<.3?.45:.08),.3,.1,.42);
-        const gap=U*.0065,put=[];for(let n=0;n<9000;n++){const x=R(z.box[0],z.box[2]),y=R(z.box[1],z.box[3]);if(!z.inside(x,y)||z.near(x,y)[0]<gap*.3&&z.out(x,y)>gap*.4)continue;const m=gap*R(.86,1.1);if(put.every(p=>Math.abs(p[0]-x)>m||Math.hypot(p[0]-x,p[1]-y)>m))put.push([x,y])}
-        const wander=uneven(U*.03,U*.12);put.map(p=>[(p[0]-z.box[0])/(z.box[2]-z.box[0])*1.1+z.out(...p)/z.reach*.5+.12*wander(p[0]-z.box[0])+R(0,.12),p]).sort((a,b)=>a[0]-b[0]).forEach(([,[x,y]],i,a)=>{
-          const r=gap*R(.4,.53),c=css(Math.random()<.4?pick(z,x,y,8,-1):blue(z,x,y),R(-12,8)),turn=R(0,6.28),n=6,e=Array.from({length:n},(_,j)=>{const t=turn+j/n*6.28,q=r*R(.8,1.15);return[x+Math.cos(t)*q*R(.95,1.1),y+Math.sin(t)*q]});
-          jobs.push({at:(.3+.7*i/a.length)*time,time:1,q:{draw(){g.globalAlpha=R(.88,1);g.fillStyle=c;g.beginPath();g.moveTo((e[0][0]+e[n-1][0])/2,(e[0][1]+e[n-1][1])/2);e.forEach((p,j)=>{const w=e[(j+1)%n];g.quadraticCurveTo(p[0],p[1],(p[0]+w[0])/2,(p[1]+w[1])/2)});g.fill()}}})});
-      }else{
-        // broad blue first, then the currents, then the light and the dark that make it move
-        const a=area/(U*U);
-        lay(a*2400+10,U*.026,U*.17,0,soft,.2,0,.4);
-        lay(a*5200+16,U*.013,U*.13,1.5,(x,y)=>z.colour(x,y),.35,.2,.72);
-        lay(a*2600+9,U*.006,U*.1,2,(x,y)=>pick(z,x,y,12,-1,.05),.4,.45,.85);
-        lay(a*2700+9,U*.0062,U*.05,0,(x,y)=>pick(z,x,y,26,1,.07),.5,.55,1);
-      }
-    }
+  // Some paintings have a transformation of their own instead of lines: the paint itself carries on past the canvas.
+  // Each comes with two coats of real paint (the ground, then the painting's own surface) and a map of the moment the brush reaches every point.
+  const coats={};
+  const coat=id=>coats[id]||=(async()=>{
+    if(!window.GROW?.[id])await new Promise((y,n)=>{const s=document.createElement("script");s.src=D.works[id].grow;s.onload=y;s.onerror=n;document.head.append(s)});
+    return Promise.all(GROW[id].map(async o=>{
+      const read=async src=>{const i=new Image();i.src=src;await i.decode();const c=document.createElement("canvas");c.width=i.width;c.height=i.height;const k=c.getContext("2d",{willReadFrequently:true});k.drawImage(i,0,0);return k.getImageData(0,0,i.width,i.height)};
+      const[top,under,when]=await Promise.all([o.paint,o.under,o.when].map(read)),n=top.width*top.height,a=new Float32Array(n),b=new Float32Array(n),tick=o.time/250;
+      for(let i=0;i<n;i++){const r=when.data[4*i],q=when.data[4*i+1],j=(Math.random()-.5)*tick;a[i]=r>252?1e9:r*tick+j;b[i]=q>252?1e9:q*tick+j}
+      return{rect:o.rect,time:o.time,w:top.width,h:top.height,top:top.data,under:under.data,a,b};
+    }));
+  })().catch(()=>{coats[id]=null;D.works[id].grow="";return null});
+  const ease=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
+  function transform(id,layers,f){
+    const q=Math.min(2,devicePixelRatio||1),B=f.querySelector("img").getBoundingClientRect(),t0=performance.now(),end=Math.max(...layers.map(l=>l.time))+4;
+    cv.width=root.clientWidth*q;cv.height=innerHeight*q;g.setTransform(q,0,0,q,0,0);g.imageSmoothingQuality="high";cv.classList.add("on");
     // only ever outside the canvas
-    const q=Math.min(2,devicePixelRatio||1);g.save();g.beginPath();g.rect(0,0,cv.width/q,cv.height/q);g.rect(B.left,B.top,B.width,B.height);g.clip("evenodd");
-    return jobs.sort((a,b)=>a.at-b.at);
-  }
-  function transform(id,shapes,f){
-    const q=Math.min(2,devicePixelRatio||1),t0=performance.now(),time=5000;cv.width=root.clientWidth*q;cv.height=innerHeight*q;g.setTransform(q,0,0,q,0,0);cv.classList.add("on");
-    const jobs=paintOut(id,shapes,f.querySelector("img").getBoundingClientRect(),time);let live=jobs;
-    (function frame(){const t=performance.now()-t0;live=live.filter(j=>{if(t<j.at)return true;const e=Math.min(1,(t-j.at)/j.time);j.q.draw(e);return e<1});if(live.length)raf=requestAnimationFrame(frame);else{g.restore();if(D.auto)enlarge(f)}})();
+    g.beginPath();g.rect(0,0,cv.width,cv.height);g.rect(B.left,B.top,B.width,B.height);g.clip("evenodd");
+    const own=layers.map(l=>{const c=document.createElement("canvas");c.width=l.w;c.height=l.h;const k=c.getContext("2d");return{c,k,d:k.createImageData(l.w,l.h),done:new Uint8Array(l.w*l.h)}});
+    (function frame(){
+      const t=(performance.now()-t0)/1000;g.clearRect(0,0,cv.width,cv.height);
+      layers.forEach((l,n)=>{const o=own[n],p=o.d.data,{a,b,top,under}=l;
+        for(let i=0,m=a.length;i<m;i++){const ta=a[i];if(t<ta||o.done[i])continue;const tb=b[i],j=4*i,up=ease((t-tb)/.55),age=t<tb?t-ta:t-tb,
+          // wet paint is a little darker; it lightens as it sinks in and dries
+          wet=age<5?1-.13*Math.exp(-age/1.1):1;
+          for(let c=0;c<3;c++)p[j+c]=(under[j+c]+(top[j+c]-under[j+c])*up)*wet;p[j+3]=255*ease((t-ta)/.3);if(age>5&&(up==1||tb>1e8))o.done[i]=1}
+        o.k.putImageData(o.d,0,0);const[x,y,w,h]=l.rect;g.drawImage(o.c,B.left+x*B.width,B.top+y*B.height,w*B.width,h*B.height)});
+      if(t<end)raf=requestAnimationFrame(frame);else if(D.auto)enlarge(f)})();
   }
   function spill(){
     if(cur||view!="paintings"||!wide())return;
     const H=head(),W=root.clientWidth,V=innerHeight,f=$$(".work").find(w=>{const b=w.querySelector("img").getBoundingClientRect();return b.bottom>H+80&&b.top<V*.6});if(!f)return;
-    const id=f.querySelector("a").getAttribute("href").slice(1),grow=D.works[id]?.grow;if(grow?.length&&grow.every(s=>paints[id+s.points])){transform(id,grow,f);return}
+    const id=f.querySelector("a").getAttribute("href").slice(1);if(D.works[id]?.grow){const n=++turn;coat(id).then(l=>{if(n==turn&&!cur&&view=="paintings")l?transform(id,l,f):spill()});return}
     const S=D.works[f.querySelector("a").getAttribute("href").slice(1)]?.seams,many=plan[$$(".work").indexOf(f)];if(!S||!many)return;
     const text=q=>{const e=typeof q=="string"?$(q):q,r=document.createRange();r.selectNodeContents(e);return r.getBoundingClientRect()},B=f.querySelector("img").getBoundingClientRect(),cap=f.querySelector(".cap"),gap=parseFloat(getComputedStyle($("#mid")).paddingLeft);
     const info=[...cap.querySelectorAll("i,span,.open")].map(text).filter(b=>b.width),down=f.querySelector(".down svg").getBoundingClientRect(),count=f.querySelector(".n").getBoundingClientRect(),paras=$$("aside .body p").map(text).filter(b=>b.width);

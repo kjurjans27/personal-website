@@ -317,18 +317,14 @@ LAST = ('<button class="down up" aria-label="Back to the first painting"><svg vi
         '<path vector-effect="non-scaling-stroke" d="M115 64L52 0L0 51"/></svg><span class="n">{} / {}</span></button>')
 
 
-def extensions(image, im):
-    """The hand-made transformation for a painting, if it has one, with the paint it continues from."""
+def extension(image, i, out):
+    """The hand-made transformation for a painting, if it has one, as a small file that loads only when that painting is on screen."""
     every, name = load("extensions"), str(image or "").rsplit("/", 1)[-1]
-    shapes = [] if name in every.get("_preview_only", []) and not PREVIEW else every.get(name) or []
-    out = []
-    for s in shapes:
-        x, y, w, h = s["from"]
-        c = im.crop((round(x * im.width), round(y * im.height), round((x + w) * im.width), round((y + h) * im.height))).convert("RGB")
-        c.thumbnail((420, 420))
-        f = io.BytesIO(); c.save(f, "JPEG", quality=86)
-        out.append({**s, "paint": "data:image/jpeg;base64," + base64.b64encode(f.getvalue()).decode()})
-    return out
+    f = ROOT / "content" / "extensions" / f"{every.get(name)}.json"
+    if not every.get(name) or name in every.get("_preview_only", []) and not PREVIEW or not f.exists():
+        return ""
+    (out / f"grow-{i}.js").write_text(f'(window.GROW||={{}})["{i}"]={f.read_text("utf-8")}', "utf-8")
+    return f"grow-{i}.js"
 
 
 def num(v):
@@ -379,7 +375,7 @@ def main():
         size = w or 30
         cards.append(f'<figure class="work{" wide" if pic["w"] > pic["h"] * 1.05 else ""}" style="--w:{fmt(size)};--r:{pic["w"] / pic["h"]:.4f}"><a href="#{i}" aria-label="Enlarge {title}">'
                      f'{img(pic, title, "(max-width:640px) 100vw, 50vw", len(cards) > 1)}</a><figcaption class="cap">{OPEN.format(i)}{cap}</figcaption>@@</figure>')
-        data[i] = {"src": pic["src"], "w": pic["w"], "h": pic["h"], "t": html.unescape(title), "cap": cap, "bg": bg, "back": "paintings", "seams": seams(pic["im"]), "grow": extensions(p.get("image"), pic["im"])}
+        data[i] = {"src": pic["src"], "w": pic["w"], "h": pic["h"], "t": html.unescape(title), "cap": cap, "bg": bg, "back": "paintings", "seams": seams(pic["im"]), "grow": extension(p.get("image"), i, OUT)}
         thumbs[i] = thumb(pic["im"]); ids.append(i)
         rows.append((i, title, pic, pal, n, bg))
     groups.append(ids)
