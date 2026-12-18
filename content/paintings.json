@@ -48,7 +48,11 @@
     {
       "title": "widening circles",
       "image": "/uploads/widening-circles.jpg",
-      "background": "1",
+      "medium": "acrylic on canvas",
+      "width": 30,
+      "height": 40,
+      "year": "2025",
+      "background": "10",
       "first": false,
       "hidden": false
     }
