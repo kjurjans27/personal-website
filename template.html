@@ -57,6 +57,15 @@ h1 a{text-decoration:none}
 /* a landscape painting has its information underneath, lined up on its right side */
 @media(min-width:641px){.scroll .wide{--under:calc(5.6*var(--f-info) + 8px);grid-template-columns:min(100%,max(var(--room) - var(--under),200px)*var(--r))}.scroll .wide>a{width:100%}.scroll .wide .cap,.scroll .wide .down{grid-area:2/1}.scroll .wide .cap{align-self:start;padding-top:8px;text-align:right}.scroll .wide .open{position:absolute;left:0;top:4px;margin:0}.scroll .wide .down{z-index:1}}
 .grid .down{display:none}
+/* the PAINTINGS heading takes you back to the first painting */
+body:has(#mid-h.home) #mid-h{cursor:pointer}
+/* every painting at once, small, to jump to one */
+.preview .down .n{cursor:pointer}.preview .down .n:hover{text-decoration:underline;text-underline-offset:3px}
+#all{position:fixed;inset:0;z-index:60;background:var(--bg,#fffff8);overflow:auto;padding:72px max(24px,5vw) 60px;display:flex}#all[hidden]{display:none}
+#all-in{margin:auto;display:flex;flex-wrap:wrap;gap:40px 28px;align-items:flex-end;justify-content:center}
+#all a{display:flex;flex-direction:column;gap:7px;text-decoration:none;color:inherit;font-size:var(--f-info)}
+#all img{height:clamp(110px,24vh,240px);width:auto;display:block;transition:opacity .2s}#all a:hover img{opacity:.85}#all a.here span{text-decoration:underline;text-underline-offset:3px}
+#all-x{position:fixed;top:22px;right:24px;background:none;border:0;color:inherit;cursor:pointer;padding:10px;line-height:0}
 .down{position:relative}.down .n{position:absolute;color:var(--ink);left:calc(50% + 29px);top:50%;transform:translateY(-50%);line-height:1;font-size:var(--f-info);white-space:nowrap}
 #spill{position:fixed;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;opacity:0;transition:opacity .7s}#spill.on{opacity:1}
 /* paintings: grid, to scale */
@@ -153,6 +162,7 @@ form button:disabled{opacity:.5}.bot{position:absolute;left:-9999px}
   <main class="lines"><div class="heads"><div class="hd"><h2>Artistic research</h2></div><div class="hd"><h2>Project</h2></div></div><div class="rich">{{PROJECTS}}</div></main>
 </div></div>
 
+<div id="all" role="dialog" aria-modal="true" aria-label="All paintings" hidden><button id="all-x" class="hue" aria-label="Close"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M1.5 1.8L18.4 18.2M18.3 1.6L1.7 18.4"/></svg></button><div id="all-in"></div></div>
 <main id="colours" hidden><h1>Background colours</h1><p>Ten colours taken from each painting. Choose one to see it full screen, then pick the same number in the editor. If none of them works, click any spot on the enlarged painting to get its colour code, and paste that into the editor instead.</p>{{COLOURS}}</main>
 
 <canvas id="spill" aria-hidden="true"></canvas>
@@ -209,7 +219,7 @@ function settle(){
   rest=t;if(Math.abs(t-y)>1)scrollTo({top:t,behavior:calm()});
 }
 if("onscrollend"in window)addEventListener("scrollend",settle);else addEventListener("scroll",()=>{clearTimeout(timer);timer=setTimeout(settle,170)},{passive:true});
-$("#works").addEventListener("click",e=>{const b=e.target.closest(".down");if(!b)return;const n=b.closest(".work").nextElementSibling;root.classList.add("scrolled");if(!n){rest=0;scrollTo({top:0,behavior:calm()});return}if(n){rest=Math.max(0,n.getBoundingClientRect().top+scrollY-head());scrollTo({top:rest,behavior:calm()})}});
+$("#works").addEventListener("click",e=>{if(D.preview&&e.target.closest(".down .n")){e.stopPropagation();showAll();return}const b=e.target.closest(".down");if(!b)return;const n=b.closest(".work").nextElementSibling;root.classList.add("scrolled");if(!n){rest=0;scrollTo({top:0,behavior:calm()});return}if(n){rest=Math.max(0,n.getBoundingClientRect().top+scrollY-head());scrollTo({top:rest,behavior:calm()})}});
 // Enlarged view
 const lum=h=>{const v=[1,3,5].map(k=>parseInt(h.slice(k,k+2),16));return(.299*v[0]+.587*v[1]+.114*v[2])/255};
 let y={},byItself=false,picking=false,pick=null,ctx=null;
@@ -256,11 +266,24 @@ function route(){
 function go(v){
   y[view]=scrollY;view=v;
   $("#home").hidden=!names[v];$("#research").hidden=v!="artistic-research";$("#colours").hidden=v!="colours";
-  if(names[v]){$$("[data-v]").forEach(s=>s.hidden=s.dataset.v!=v);$("#mid-h").textContent=names[v];$("#mid-back").hidden=v=="paintings"}
+  if(names[v]){$$("[data-v]").forEach(s=>s.hidden=s.dataset.v!=v);$("#mid-h").textContent=names[v];$("#mid-back").hidden=v=="paintings";$("#mid-h").classList.toggle("home",v=="paintings")}
   $$("#home nav a").forEach(a=>a.getAttribute("href")=="#"+v?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
   rest=v=="paintings"?y[v]||0:0;scrollTo(0,rest);
 }
 addEventListener("hashchange",route);
+if(D.preview)document.body.classList.add("preview");
+// The PAINTINGS heading goes back to the first painting
+$("#mid-h").addEventListener("click",()=>{if(view!="paintings")return;rest=0;scrollTo({top:0,behavior:calm()})});
+// All the paintings at once (from the count beside the arrow): choose one to go straight to it
+function showAll(){
+  const box=$("#all-in"),works=$$("#works .work").filter(w=>w.offsetParent),now=works.findIndex(w=>w.getBoundingClientRect().bottom>head()+80);
+  box.innerHTML="";works.forEach((w,k)=>{const i=w.querySelector("img"),a=document.createElement("a");a.href="#";a.className="hue"+(k==now?" here":"");a.innerHTML=`<img alt="" src="${i.currentSrc||i.src}"><span>${k+1}&ensp;${w.querySelector(".cap i, .cap span")?.textContent||""}</span>`;
+    a.onclick=e=>{e.preventDefault();hideAll();root.classList.add("scrolled");rest=Math.max(0,w.getBoundingClientRect().top+scrollY-head());scrollTo({top:rest,behavior:"auto"})};box.append(a)});
+  $("#all").hidden=false;root.style.overflow="hidden";$("#all-x").focus();
+}
+function hideAll(){$("#all").hidden=true;root.style.overflow=""}
+$("#all-x").onclick=hideAll;$("#all").addEventListener("click",e=>{if(e.target.id=="all"||e.target.id=="all-in")hideAll()});
+addEventListener("keydown",e=>{if(e.key=="Escape"&&!$("#all").hidden)hideAll()});
 $$("h1 a").forEach(a=>a.addEventListener("click",()=>{y.paintings=rest=0;if(view=="paintings")scrollTo(0,0)}));
 addEventListener("keydown",e=>{
   if(!cur)return;const g=D.groups.find(g=>g.includes(cur)),i=g.indexOf(cur),n=g.length;

@@ -312,9 +312,9 @@ def ground(item, pal, where):
 
 OPEN = '<a class="open hue" href="#{}" aria-label="Enlarge"><svg viewBox="0 0 12 12" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M6.3.6L5.9 11.5M.5 6.2L11.6 5.8"/></svg></a>'
 DOWN = ('<button class="down" aria-label="Next painting"><svg viewBox="-2 -2 119 68" width="34" height="19" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">'
-        '<path vector-effect="non-scaling-stroke" d="M115 0L52 64L0 13"/></svg><span class="n">{} / {}</span></button>')
+        '<path vector-effect="non-scaling-stroke" d="M115 0L52 64L0 13"/></svg><span class="n" title="See all paintings">{} / {}</span></button>')
 LAST = ('<button class="down up" aria-label="Back to the first painting"><svg viewBox="-2 -2 119 68" width="34" height="19" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">'
-        '<path vector-effect="non-scaling-stroke" d="M115 64L52 0L0 51"/></svg><span class="n">{} / {}</span></button>')
+        '<path vector-effect="non-scaling-stroke" d="M115 64L52 0L0 51"/></svg><span class="n" title="See all paintings">{} / {}</span></button>')
 
 
 def extension(image, i, out):
@@ -466,7 +466,7 @@ def main():
         "LAYOUT": "grid" if grid else "scroll", "WORKS": f'<div class="in">{"".join(cards)}</div>' if grid else "".join(cards),
         "PLIST": "".join(plist), "PROJECTS": "".join(projs), "COLOURS": sw, "STRIP": strip,
         "OG": f'<meta property="og:image" content="{esc((link(st.get("address")).rstrip("/") + "/") if link(st.get("address")) else "")}{data[groups[0][0]]["src"]}">' if groups[0] else "",
-        "DATA": js({"works": data, "groups": groups, "pals": pals, "key": str(st.get("contact_key") or "").strip(), "lines": st.get("coloured_lines", False) is True, "spill": st.get("spill", True) is not False, "auto": st.get("open_by_itself", False) is True, "drift": st.get("moving_headlines", True) is not False, "name": html.unescape(name)}),
+        "DATA": js({"preview": PREVIEW, "works": data, "groups": groups, "pals": pals, "key": str(st.get("contact_key") or "").strip(), "lines": st.get("coloured_lines", False) is True, "spill": st.get("spill", True) is not False, "auto": st.get("open_by_itself", False) is True, "drift": st.get("moving_headlines", True) is not False, "name": html.unescape(name)}),
     }.items():
         page = page.replace("{{" + k + "}}", v)
     (OUT / "index.html").write_text(page, "utf-8")
