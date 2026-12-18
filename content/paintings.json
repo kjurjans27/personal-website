@@ -26,8 +26,11 @@
     {
       "title": "many moons",
       "image": "/uploads/many-moons.jpg",
+      "medium": "acrylic on canvas",
+      "width": 60,
+      "height": 40,
       "year": "2025",
-      "background": "1",
+      "background": "9",
       "first": false,
       "hidden": false
     },
