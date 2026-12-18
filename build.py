@@ -459,7 +459,7 @@ def main():
                 pals[i] = pals[g[0]]
 
     js = lambda v: json.dumps(v, ensure_ascii=False).replace("<", "\\u003c")
-    strip = '<div id="strip">Preview only <a href="#paintings">Website</a><a href="#colours">Your colour options</a><span class="ics">Grid symbol <button data-i="1">1</button><button data-i="2">2</button><button data-i="3">3</button><button data-i="4">4</button></span></div>' if PREVIEW else ""
+    strip = '<div id="strip">Preview only <a href="#paintings">Website</a><a href="#colours">Your colour options</a></div>' if PREVIEW else ""
     page = (ROOT / "template.html").read_text("utf-8")
     for k, v in {
         "NAME": name, "DESC": esc(st.get("description")), "NAV": nav, "ABOUT": body, "CV": cvh,

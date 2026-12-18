@@ -61,11 +61,8 @@ h1 a{text-decoration:none}
 body:has(#mid-h.home) #mid-h{cursor:pointer}
 /* every painting at once, small, to jump to one */
 .grid-ic{display:none}
-/* four ways to draw the grid symbol, to choose between in the preview */
-.grid-ic rect{fill:none;stroke:currentColor;stroke-width:.45}
-[data-ic="2"] .grid-ic rect{fill:#cfcfc9;stroke:none}
-[data-ic="3"] .grid-ic rect,[data-ic="4"] .grid-ic rect{stroke:none}
-.ics{margin-left:6px}.ics button{background:none;border:0;color:inherit;font:inherit;padding:4px 5px;cursor:pointer;text-decoration:underline;text-underline-offset:3px;opacity:.55}.ics button.on{opacity:1;text-decoration-thickness:2px}.preview .grid-ic{display:inline-block;margin-left:9px;vertical-align:-1px}.preview .down .n{cursor:pointer;padding:6px 6px 6px 0}.preview .down .n:hover{text-decoration:underline;text-underline-offset:3px}
+/* the grid symbol: four colours from its own painting */
+.grid-ic rect{stroke:none}.preview .grid-ic{display:inline-block;margin-left:9px;vertical-align:-1px}.preview .down .n{cursor:pointer;padding:6px 6px 6px 0}.preview .down .n:hover{text-decoration:underline;text-underline-offset:3px}
 #all{position:fixed;inset:0;z-index:60;background:var(--bg,#fffff8);overflow:auto;padding:72px max(24px,5vw) 60px;display:flex}#all[hidden]{display:none}
 #all-in{margin:auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;max-width:1500px;column-gap:clamp(28px,4vw,64px);row-gap:clamp(20px,3vh,44px)}
 #all a{display:flex;flex-direction:column;gap:7px;text-decoration:none;color:inherit;font-size:var(--f-info)}
@@ -113,6 +110,11 @@ form button:disabled{opacity:.5}.bot{position:absolute;left:-9999px}
 #big{width:auto;height:auto;max-width:calc(100vw - 2*(var(--info) + 6px + clamp(10px,2vw,32px)));max-height:calc(100vh - var(--v));max-height:calc(100svh - var(--v))}
 #one.pick #big{cursor:crosshair}
 #big-cap{align-self:end;margin-left:6px}
+/* a landscape painting fills the width between the back arrow's column and its mirror, with its information underneath, on its right */
+@media(min-width:641px){#one.wide:not(.pick){grid-template-rows:auto auto;align-content:center;row-gap:8px;--cap:calc(5*1.4*var(--f-info) + 8px)}
+#one.wide:not(.pick) #close{grid-row:1/3}
+#one.wide:not(.pick) #big{grid-column:2;max-width:calc(100vw - 2*(44px + 2*clamp(8px,2vw,32px) + clamp(10px,2vw,32px)));max-height:calc(100vh - var(--v) - var(--cap));max-height:calc(100svh - var(--v) - var(--cap))}
+#one.wide:not(.pick) #big-cap{grid-column:2;grid-row:2;justify-self:end;align-self:start;margin:0;text-align:right}}
 #bar{position:fixed;z-index:30;left:50%;bottom:12px;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 20px);background:#111;color:#fff;font-weight:400;font-size:13px;padding:10px 14px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
 #bar p{margin:0;min-width:150px}#bar :focus-visible{outline-color:#fff}
 #sw{display:flex;gap:5px;flex-wrap:wrap}#sw button{width:30px;height:44px;font-size:12px;text-align:center}#sw b{display:block;height:26px;margin-bottom:2px;border:1px solid #777}
@@ -232,7 +234,7 @@ function ground(c){const o=$("#one");o.style.backgroundColor=c;o.style.color=lum
 async function openOne(id,slow){
   const p=D.works[id],b=$("#big"),t0=$(`#${view=="colours"?"colours":view=="artistic-research"?"research":"works"} a[href="#${id}"] img`),from=t0?.getBoundingClientRect(),first=$("#one").hidden;
   cur=id;picking=view=="colours";document.body.classList.add("zoom");root.style.overflow="hidden";
-  b.src=p.src;b.width=p.w;b.height=p.h;b.alt=p.t;$("#big-cap").innerHTML=p.cap||"";$("#close").href="#"+(picking?"colours":p.back);$("#one").classList.toggle("pick",picking);$("#one").hidden=false;
+  b.src=p.src;b.width=p.w;b.height=p.h;b.alt=p.t;$("#big-cap").innerHTML=p.cap||"";$("#close").href="#"+(picking?"colours":p.back);$("#one").classList.toggle("pick",picking);$("#one").classList.toggle("wide",p.w>p.h*1.05&&view!="artistic-research");$("#one").hidden=false;
   if(picking){bar(pick||p.bg);sampler(id)}else{$("#bar").hidden=true;ground(p.bg)}
   $("#close").focus({preventScroll:true,focusVisible:false});
   if(!first||!from?.width)return;
@@ -277,12 +279,10 @@ function go(v){
 }
 addEventListener("hashchange",route);
 if(D.preview){document.body.classList.add("preview");
-  // colour the grid symbol from its own painting: four different colours, or one of them throughout
+  // colour the grid symbol with four different colours from its own painting, chosen afresh on each visit
   $$("#works .work").forEach(w=>{const id=w.querySelector("a").getAttribute("href").slice(1),P=(D.pals[id]||[]).filter(h=>contrast(h,"#fffff8")>=1.35),four=[];
     for(const h of P.sort(()=>Math.random()-.5))if(four.every(o=>far(o,h)>38)&&four.length<4)four.push(h);while(four.length<4)four.push(P[four.length]||"#999");
-    const one=any(four);w.querySelectorAll(".grid-ic rect").forEach((r,k)=>{r.dataset.a=four[k];r.dataset.b=one})});
-  const ic=n=>{document.body.dataset.ic=n;$$(".grid-ic rect").forEach(r=>r.style.fill=n==3?r.dataset.a:n==4?r.dataset.b:"");$$(".ics button").forEach(b=>b.classList.toggle("on",b.dataset.i==n))};
-  $$(".ics button").forEach(b=>b.onclick=()=>ic(b.dataset.i));ic(1)}
+    w.querySelectorAll(".grid-ic rect").forEach((r,k)=>r.style.fill=four[k])})}
 // The PAINTINGS heading goes back to the first painting
 $("#mid-h").addEventListener("click",()=>{if(view!="paintings")return;rest=0;scrollTo({top:0,behavior:calm()})});
 // All the paintings at once (from the count beside the arrow): choose one to go straight to it
