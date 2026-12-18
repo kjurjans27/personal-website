@@ -60,11 +60,11 @@ h1 a{text-decoration:none}
 /* the PAINTINGS heading takes you back to the first painting */
 body:has(#mid-h.home) #mid-h{cursor:pointer}
 /* every painting at once, small, to jump to one */
-.preview .down .n{cursor:pointer}.preview .down .n:hover{text-decoration:underline;text-underline-offset:3px}
+.grid-ic{display:none}.preview .grid-ic{display:inline-block;margin-left:9px;vertical-align:-1px}.preview .down .n{cursor:pointer;padding:6px 6px 6px 0}.preview .down .n:hover{text-decoration:underline;text-underline-offset:3px}
 #all{position:fixed;inset:0;z-index:60;background:var(--bg,#fffff8);overflow:auto;padding:72px max(24px,5vw) 60px;display:flex}#all[hidden]{display:none}
-#all-in{margin:auto;display:flex;flex-wrap:wrap;gap:40px 28px;align-items:flex-end;justify-content:center}
+#all-in{margin:auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;max-width:1500px;column-gap:clamp(28px,4vw,64px);row-gap:clamp(20px,3vh,44px)}
 #all a{display:flex;flex-direction:column;gap:7px;text-decoration:none;color:inherit;font-size:var(--f-info)}
-#all img{height:clamp(110px,24vh,240px);width:auto;display:block;transition:opacity .2s}#all a:hover img{opacity:.85}#all a.here span{text-decoration:underline;text-underline-offset:3px}
+#all a{--k:clamp(3.4px,.42vw + .22vh,7px)}#all img{width:calc(var(--w)*var(--k));height:auto;display:block;transition:opacity .2s}#all a:hover img{opacity:.85}#all a.here span{text-decoration:underline;text-underline-offset:3px}
 #all-x{position:fixed;top:22px;right:24px;background:none;border:0;color:inherit;cursor:pointer;padding:10px;line-height:0}
 .down{position:relative}.down .n{position:absolute;color:var(--ink);left:calc(50% + 29px);top:50%;transform:translateY(-50%);line-height:1;font-size:var(--f-info);white-space:nowrap}
 #spill{position:fixed;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;opacity:0;transition:opacity .7s}#spill.on{opacity:1}
@@ -277,13 +277,13 @@ $("#mid-h").addEventListener("click",()=>{if(view!="paintings")return;rest=0;scr
 // All the paintings at once (from the count beside the arrow): choose one to go straight to it
 function showAll(){
   const box=$("#all-in"),works=$$("#works .work").filter(w=>w.offsetParent),now=works.findIndex(w=>w.getBoundingClientRect().bottom>head()+80);
-  box.innerHTML="";works.forEach((w,k)=>{const i=w.querySelector("img"),a=document.createElement("a");a.href="#";a.className="hue"+(k==now?" here":"");a.innerHTML=`<img alt="" src="${i.currentSrc||i.src}"><span>${k+1}&ensp;${w.querySelector(".cap i, .cap span")?.textContent||""}</span>`;
+  box.innerHTML="";works.forEach((w,k)=>{const i=w.querySelector("img"),a=document.createElement("a");a.href="#";a.className="hue"+(k==now?" here":"");const st=w.getAttribute("style")||"",wd=+(st.match(/--w:([\d.]+)/)||[,30])[1],h=k*.618%1;a.style.cssText=`--w:${wd};align-self:${["flex-start","center","flex-end"][k*7%3]};margin-top:${(h*.9).toFixed(2)*0}px;transform:translateY(${((h-.5)*46).toFixed(0)}px)`;a.innerHTML=`<img alt="" src="${i.currentSrc||i.src}"><span>${k+1}&ensp;${w.querySelector(".cap i, .cap span")?.textContent||""}</span>`;
     a.onclick=e=>{e.preventDefault();hideAll();root.classList.add("scrolled");rest=Math.max(0,w.getBoundingClientRect().top+scrollY-head());scrollTo({top:rest,behavior:"auto"})};box.append(a)});
-  $("#all").hidden=false;root.style.overflow="hidden";$("#all-x").focus();
+  $("#all").hidden=false;root.style.overflow="hidden";$("#all-x").focus({focusVisible:!!window.keyed});
 }
 function hideAll(){$("#all").hidden=true;root.style.overflow=""}
 $("#all-x").onclick=hideAll;$("#all").addEventListener("click",e=>{if(e.target.id=="all"||e.target.id=="all-in")hideAll()});
-addEventListener("keydown",e=>{if(e.key=="Escape"&&!$("#all").hidden)hideAll()});
+addEventListener("keydown",e=>{window.keyed=1;if(e.key=="Escape"&&!$("#all").hidden)hideAll()});addEventListener("pointerdown",()=>window.keyed=0);
 $$("h1 a").forEach(a=>a.addEventListener("click",()=>{y.paintings=rest=0;if(view=="paintings")scrollTo(0,0)}));
 addEventListener("keydown",e=>{
   if(!cur)return;const g=D.groups.find(g=>g.includes(cur)),i=g.indexOf(cur),n=g.length;
