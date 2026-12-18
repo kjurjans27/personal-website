@@ -60,7 +60,12 @@ h1 a{text-decoration:none}
 /* the PAINTINGS heading takes you back to the first painting */
 body:has(#mid-h.home) #mid-h{cursor:pointer}
 /* every painting at once, small, to jump to one */
-.grid-ic{display:none}.preview .grid-ic{display:inline-block;margin-left:9px;vertical-align:-1px}.preview .down .n{cursor:pointer;padding:6px 6px 6px 0}.preview .down .n:hover{text-decoration:underline;text-underline-offset:3px}
+.grid-ic{display:none}
+/* four ways to draw the grid symbol, to choose between in the preview */
+.grid-ic rect{fill:none;stroke:currentColor;stroke-width:.45}
+[data-ic="2"] .grid-ic rect{fill:#cfcfc9;stroke:none}
+[data-ic="3"] .grid-ic rect,[data-ic="4"] .grid-ic rect{stroke:none}
+.ics{margin-left:6px}.ics button{background:none;border:0;color:inherit;font:inherit;padding:4px 5px;cursor:pointer;text-decoration:underline;text-underline-offset:3px;opacity:.55}.ics button.on{opacity:1;text-decoration-thickness:2px}.preview .grid-ic{display:inline-block;margin-left:9px;vertical-align:-1px}.preview .down .n{cursor:pointer;padding:6px 6px 6px 0}.preview .down .n:hover{text-decoration:underline;text-underline-offset:3px}
 #all{position:fixed;inset:0;z-index:60;background:var(--bg,#fffff8);overflow:auto;padding:72px max(24px,5vw) 60px;display:flex}#all[hidden]{display:none}
 #all-in{margin:auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;max-width:1500px;column-gap:clamp(28px,4vw,64px);row-gap:clamp(20px,3vh,44px)}
 #all a{display:flex;flex-direction:column;gap:7px;text-decoration:none;color:inherit;font-size:var(--f-info)}
@@ -271,7 +276,13 @@ function go(v){
   rest=v=="paintings"?y[v]||0:0;scrollTo(0,rest);
 }
 addEventListener("hashchange",route);
-if(D.preview)document.body.classList.add("preview");
+if(D.preview){document.body.classList.add("preview");
+  // colour the grid symbol from its own painting: four different colours, or one of them throughout
+  $$("#works .work").forEach(w=>{const id=w.querySelector("a").getAttribute("href").slice(1),P=(D.pals[id]||[]).filter(h=>contrast(h,"#fffff8")>=1.35),four=[];
+    for(const h of P.sort(()=>Math.random()-.5))if(four.every(o=>far(o,h)>38)&&four.length<4)four.push(h);while(four.length<4)four.push(P[four.length]||"#999");
+    const one=any(four);w.querySelectorAll(".grid-ic rect").forEach((r,k)=>{r.dataset.a=four[k];r.dataset.b=one})});
+  const ic=n=>{document.body.dataset.ic=n;$$(".grid-ic rect").forEach(r=>r.style.fill=n==3?r.dataset.a:n==4?r.dataset.b:"");$$(".ics button").forEach(b=>b.classList.toggle("on",b.dataset.i==n))};
+  $$(".ics button").forEach(b=>b.onclick=()=>ic(b.dataset.i));ic(1)}
 // The PAINTINGS heading goes back to the first painting
 $("#mid-h").addEventListener("click",()=>{if(view!="paintings")return;rest=0;scrollTo({top:0,behavior:calm()})});
 // All the paintings at once (from the count beside the arrow): choose one to go straight to it

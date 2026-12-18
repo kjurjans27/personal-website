@@ -312,9 +312,9 @@ def ground(item, pal, where):
 
 OPEN = '<a class="open hue" href="#{}" aria-label="Enlarge"><svg viewBox="0 0 12 12" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M6.3.6L5.9 11.5M.5 6.2L11.6 5.8"/></svg></a>'
 DOWN = ('<button class="down" aria-label="Next painting"><svg viewBox="-2 -2 119 68" width="34" height="19" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">'
-        '<path vector-effect="non-scaling-stroke" d="M115 0L52 64L0 13"/></svg><span class="n" title="See all paintings">{} / {}<svg class="grid-ic" viewBox="0 0 11 11" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><rect x=".5" y=".5" width="4" height="4"/><rect x="6.5" y=".5" width="4" height="4"/><rect x=".5" y="6.5" width="4" height="4"/><rect x="6.5" y="6.5" width="4" height="4"/></svg></span></button>')
+        '<path vector-effect="non-scaling-stroke" d="M115 0L52 64L0 13"/></svg><span class="n" title="See all paintings">{} / {}<svg class="grid-ic" viewBox="0 0 11 11" width="11" height="11" aria-hidden="true"><rect x=".5" y=".5" width="4" height="4"/><rect x="6.5" y=".5" width="4" height="4"/><rect x=".5" y="6.5" width="4" height="4"/><rect x="6.5" y="6.5" width="4" height="4"/></svg></span></button>')
 LAST = ('<button class="down up" aria-label="Back to the first painting"><svg viewBox="-2 -2 119 68" width="34" height="19" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">'
-        '<path vector-effect="non-scaling-stroke" d="M115 64L52 0L0 51"/></svg><span class="n" title="See all paintings">{} / {}<svg class="grid-ic" viewBox="0 0 11 11" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><rect x=".5" y=".5" width="4" height="4"/><rect x="6.5" y=".5" width="4" height="4"/><rect x=".5" y="6.5" width="4" height="4"/><rect x="6.5" y="6.5" width="4" height="4"/></svg></span></button>')
+        '<path vector-effect="non-scaling-stroke" d="M115 64L52 0L0 51"/></svg><span class="n" title="See all paintings">{} / {}<svg class="grid-ic" viewBox="0 0 11 11" width="11" height="11" aria-hidden="true"><rect x=".5" y=".5" width="4" height="4"/><rect x="6.5" y=".5" width="4" height="4"/><rect x=".5" y="6.5" width="4" height="4"/><rect x="6.5" y="6.5" width="4" height="4"/></svg></span></button>')
 
 
 def extension(image, i, out):
@@ -459,7 +459,7 @@ def main():
                 pals[i] = pals[g[0]]
 
     js = lambda v: json.dumps(v, ensure_ascii=False).replace("<", "\\u003c")
-    strip = '<div id="strip">Preview only <a href="#paintings">Website</a><a href="#colours">Your colour options</a></div>' if PREVIEW else ""
+    strip = '<div id="strip">Preview only <a href="#paintings">Website</a><a href="#colours">Your colour options</a><span class="ics">Grid symbol <button data-i="1">1</button><button data-i="2">2</button><button data-i="3">3</button><button data-i="4">4</button></span></div>' if PREVIEW else ""
     page = (ROOT / "template.html").read_text("utf-8")
     for k, v in {
         "NAME": name, "DESC": esc(st.get("description")), "NAV": nav, "ABOUT": body, "CV": cvh,
