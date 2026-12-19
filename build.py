@@ -361,6 +361,7 @@ def main():
     P = [p for p in load("paintings").get("paintings") or [] if isinstance(p, dict)]
     P = [p for p in P if p.get("first")][::-1] + [p for p in P if not p.get("first")]
     cards, ids = [], []
+    byimg = {}
     for p in P:
         pic = picture(p.get("image"))
         if not pic or p.get("hidden"):
@@ -376,7 +377,7 @@ def main():
         cards.append(f'<figure class="work{" wide" if pic["w"] > pic["h"] * 1.05 else ""}" style="--w:{fmt(size)};--r:{pic["w"] / pic["h"]:.4f}"><a href="#{i}" aria-label="Enlarge {title}">'
                      f'{img(pic, title, "(max-width:640px) 100vw, 50vw", len(cards) > 1)}</a><figcaption class="cap">{OPEN.format(i)}{cap}</figcaption>@@</figure>')
         data[i] = {"src": pic["src"], "w": pic["w"], "h": pic["h"], "t": html.unescape(title), "cap": cap, "bg": bg, "back": "paintings", "seams": seams(pic["im"]), "grow": extension(p.get("image"), i, OUT)}
-        thumbs[i] = thumb(pic["im"]); ids.append(i)
+        thumbs[i] = thumb(pic["im"]); ids.append(i); byimg[str(p.get("image") or "").split("?")[0]] = (i, pic, title)
         rows.append((i, title, pic, pal, n, bg))
     groups.append(ids)
 
@@ -459,14 +460,35 @@ def main():
                 pals[i] = pals[g[0]]
 
     js = lambda v: json.dumps(v, ensure_ascii=False).replace("<", "\\u003c")
-    strip = '<div id="strip">Preview only <a href="#paintings">Website</a><a href="#colours">Your colour options</a></div>' if PREVIEW else ""
+    # The studio homepage, in the preview only for now: her paintings hung on the walls of a studio built from her own photos
+    studio, sd = "", {}
+    if PREVIEW and (ROOT / "assets/studio-room.webp").exists():
+        S = load("studio")
+        (OUT / "assets").mkdir(exist_ok=True)
+        for f in ("studio-room.webp", "studio-room-s.webp"):
+            shutil.copy(ROOT / "assets" / f, OUT / "assets" / f)
+        hang = ""
+        for h in S.get("hang") or []:
+            got = byimg.get(str(h.get("image") or "").split("?")[0])
+            if not got:
+                continue
+            i, pic, title = got
+            hang += (f'<a class="hang" href="#{i}" aria-label="Enlarge {title}" style="left:{num(h.get("x"))}%;top:{num(h.get("y"))}%;width:{num(h.get("w"))}%;aspect-ratio:{pic["w"]}/{pic["h"]}">'
+                     f'{img(pic, title, "(max-width:640px) 50vw, 25vw", True)}</a>')
+        top = "".join(f'<a class="hue" href="#{k}" style="left:{x}%;--y:{y}%">{t}</a>' for k, t, x, y in (("paintings", "PAINTINGS", 48.3, 0), ("cv", "CV", 65.4, 0), ("contact", "CONTACT", 56.4, 3.6)) if k != "cv" or cvh)
+        menu = nav.replace('<a class="onlyphone" href="#about">ABOUT</a>', "")
+        studio = (f'<div id="studio" hidden><div class="room"><picture><source media="(max-width:640px)" srcset="assets/studio-room-s.webp"><img class="wall" src="assets/studio-room.webp" alt="" width="2400" height="1350"></picture>{hang}'
+                  f'<nav class="st-top" aria-label="Main">{top}</nav><nav class="st-list links" aria-label="Menu"><a href="#paintings">PAINTINGS</a>{menu}</nav></div>'
+                  f'<div class="st-text"><h1>{name}</h1><div class="rich">{body}</div></div></div>')
+        sd = {"grow": [byimg[g][0] for g in S.get("grow") or [] if g in byimg], "after": num(S.get("grow_after")) or 30}
+    strip = '<div id="strip">Preview only <a href="#studio">Studio homepage</a><a href="#paintings">Website</a><a href="#colours">Your colour options</a></div>' if PREVIEW else ""
     page = (ROOT / "template.html").read_text("utf-8")
     for k, v in {
         "NAME": name, "DESC": esc(st.get("description")), "NAV": nav, "ABOUT": body, "CV": cvh,
         "LAYOUT": "grid" if grid else "scroll", "WORKS": f'<div class="in">{"".join(cards)}</div>' if grid else "".join(cards),
-        "PLIST": "".join(plist), "PROJECTS": "".join(projs), "COLOURS": sw, "STRIP": strip,
+        "STUDIO": studio, "PLIST": "".join(plist), "PROJECTS": "".join(projs), "COLOURS": sw, "STRIP": strip,
         "OG": f'<meta property="og:image" content="{esc((link(st.get("address")).rstrip("/") + "/") if link(st.get("address")) else "")}{data[groups[0][0]]["src"]}">' if groups[0] else "",
-        "DATA": js({"preview": PREVIEW, "works": data, "groups": groups, "pals": pals, "key": str(st.get("contact_key") or "").strip(), "lines": st.get("coloured_lines", False) is True, "spill": st.get("spill", True) is not False, "auto": st.get("open_by_itself", False) is True, "drift": st.get("moving_headlines", True) is not False, "name": html.unescape(name)}),
+        "DATA": js({"preview": PREVIEW, "studio": sd, "works": data, "groups": groups, "pals": pals, "key": str(st.get("contact_key") or "").strip(), "lines": st.get("coloured_lines", False) is True, "spill": st.get("spill", True) is not False, "auto": st.get("open_by_itself", False) is True, "drift": st.get("moving_headlines", True) is not False, "name": html.unescape(name)}),
     }.items():
         page = page.replace("{{" + k + "}}", v)
     (OUT / "index.html").write_text(page, "utf-8")
