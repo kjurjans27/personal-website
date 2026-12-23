@@ -126,7 +126,7 @@ form button:disabled{opacity:.5}.bot{position:absolute;left:-9999px}
 .ten a{text-decoration:none;text-align:center;font-weight:400;font-size:14px}.ten b{display:block;height:74px;margin-bottom:6px}
 .ten a[aria-current]{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
 /* the studio homepage (preview): her paintings on the walls of a studio. The room fills the screen and is cropped evenly at the edges */
-#studio{position:fixed;inset:0;z-index:1;overflow:hidden;background:#e8eae8;--RW:max(100vw,calc(100vh*16/9));--RH:calc(var(--RW)*9/16);--cx:calc((var(--RW) - 100vw)/2);--cy:calc((var(--RH) - 100vh)/2)}
+#studio{position:fixed;inset:0;z-index:1;overflow:hidden;background:#eeede9;--RW:max(100vw,calc(100vh/var(--k)));--RH:calc(var(--RW)*var(--k));--cx:calc((var(--RW) - 100vw)/2);--cy:calc((var(--RH) - 100vh)/2)}
 #studio .room{position:absolute;left:calc(-1*var(--cx));top:calc(-1*var(--cy));width:var(--RW);height:var(--RH)}
 #studio .wall{width:100%;height:100%;user-select:none}
 .hang{position:absolute;display:block;box-shadow:1px 2px 2px rgba(40,30,20,.22),5px 9px 18px rgba(40,30,20,.16);transition:transform .35s,box-shadow .35s}
@@ -135,13 +135,15 @@ form button:disabled{opacity:.5}.bot{position:absolute;left:-9999px}
 .st-top a,.st-list{position:absolute;font-size:var(--f-menu);line-height:1.25;text-decoration:none}
 .st-top a{top:calc(var(--cy) + 30px + var(--y))}.st-top a:hover,.st-list a:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
 .st-list{left:5.6%;top:70.5%;display:grid;justify-items:start}.st-list a{padding:1px 0}
-.st-text{position:absolute;left:max(24px,1.7vw);top:max(26px,3.4vh);width:calc(.3625*var(--RW) - var(--cx) - max(24px,1.7vw) - 28px);max-width:560px}
+.st-text{position:absolute;left:max(24px,1.9vw);top:max(26px,4.2vh);width:calc(var(--cl)*var(--RW) - var(--cx) - max(24px,1.9vw) - 30px);max-width:560px}
+#studio .st-menu{display:grid;justify-items:start;margin-top:max(48px,7vh)}.st-menu a{font-size:var(--f-menu);text-decoration:none;padding:1px 0}.st-menu a:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+#studio .roses,#studio .rose-shade{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#studio .rose-shade{filter:brightness(0) blur(5px);opacity:.22;transform:translate(.25%,.45%)}#studio .front{position:absolute;pointer-events:none}
 .st-text h1{margin-bottom:16px;font-size:calc(var(--f-head)*1.3)}.st-text .rich{font-size:var(--f-text);line-height:1.3}
 #st-keep{position:fixed;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
 body:has(#studio:not([hidden])){overflow:hidden}
 @media(max-width:640px){
  /* on a phone, only the wall to the left of the column, standing on the floor, with the text above it */
- #studio{--RW:calc(100vw/.452);--cx:0px}#studio .room{left:0;top:auto;bottom:0}.st-top{display:none}
+ #studio{--RW:calc(100vw/var(--cr));--cx:0px}#studio .room{left:0;top:auto;bottom:0}.st-top{display:none}
  .st-text{left:16px;top:20px;width:calc(100vw - 32px)}#studio .st-list{top:66%;display:grid}#studio .room{-webkit-mask-image:linear-gradient(transparent,#000 7%);mask-image:linear-gradient(transparent,#000 7%)}#st-keep{display:none}}
 #strip{position:fixed;z-index:40;left:var(--gap);bottom:14px;background:#111;color:#fff;font-weight:400;font-size:13px;padding:10px 12px;display:grid;gap:8px;width:calc(22% - 2*var(--gap));max-width:200px}
 #strip a{padding:4px 0}body:has(#colours:not([hidden])) #strip{left:auto;right:var(--gap)}body.zoom #strip{display:none!important}
@@ -283,20 +285,20 @@ function route(){
   const h=decodeURIComponent(location.hash.slice(1));
   if(D.works[h]){if(view!="colours"&&view!="studio"){const v=D.works[h].back;if(v!=view)go(v)}openOne(h,byItself);byItself=false;return}
   const was=cur;cur=null;pick=null;$("#one").hidden=$("#bar").hidden=true;document.body.classList.remove("zoom");root.style.overflow="";
-  const proj=/^project-/.test(h)&&document.getElementById(h),v=proj||h=="artistic-research"?"artistic-research":h=="colours"||names[h]?h:D.studio?.grow&&(h=="studio"||!h)?"studio":"paintings";
+  const proj=/^project-/.test(h)&&document.getElementById(h),v=proj||h=="artistic-research"?"artistic-research":h=="colours"||names[h]?h:D.studio?.on&&(h=="studio"||!h)?"studio":"paintings";
   if(v!=view)go(v);
   if(proj)proj.scrollIntoView();
   if(was)$$(`a[href="#${was}"]`).find(a=>a.offsetParent)?.focus({preventScroll:true,focusVisible:false});
 }
 function go(v){
   y[view]=scrollY;view=v;
-  $("#home").hidden=!names[v];if($("#studio")){$("#studio").hidden=v!="studio";setTimeout(()=>window.studioGo?.())}$("#research").hidden=v!="artistic-research";$("#colours").hidden=v!="colours";
+  $("#home").hidden=!names[v];if($("#studio")){$("#studio").hidden=v!="studio";setTimeout(()=>{window.studioGo?.();window.rosesGo?.()})}$("#research").hidden=v!="artistic-research";$("#colours").hidden=v!="colours";
   if(names[v]){$$("[data-v]").forEach(s=>s.hidden=s.dataset.v!=v);$("#mid-h").textContent=names[v];$("#mid-back").hidden=v=="paintings";$("#mid-h").classList.toggle("home",v=="paintings")}
   $$("#home nav a").forEach(a=>a.getAttribute("href")=="#"+v?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
   rest=v=="paintings"?y[v]||0:0;scrollTo(0,rest);
 }
 addEventListener("hashchange",route);
-if(D.preview){document.body.classList.add("preview");if(D.studio?.grow)$$("h1 a").forEach(a=>a.setAttribute("href","#studio"));
+if(D.preview){document.body.classList.add("preview");if(D.studio?.on)$$("h1 a").forEach(a=>a.setAttribute("href","#studio"));
   // colour the grid symbol with four different colours from its own painting, chosen afresh on each visit
   $$("#works .work").forEach(w=>{const id=w.querySelector("a").getAttribute("href").slice(1),P=(D.pals[id]||[]).filter(h=>contrast(h,"#fffff8")>=1.35),four=[];
     for(const h of P.sort(()=>Math.random()-.5))if(four.every(o=>far(o,h)>38)&&four.length<4)four.push(h);while(four.length<4)four.push(P[four.length]||"#999");
@@ -538,6 +540,18 @@ $("#form").onsubmit=async e=>{
   }catch(_){s.textContent="Sorry, your message didn't send. Please try again in a moment."}
   b.disabled=false;
 };
+// The installation homepage: after a while the paper roses leave the floor and climb the walls, a few at a time
+if(D.studio?.roses){const R=D.studio.roses,st=$("#studio"),room=$("#studio .room"),cv=$("#studio .roses"),sh=$("#studio .rose-shade"),g=cv.getContext("2d"),gs=sh.getContext("2d");
+  let data,atlas,t0=null,done=0,big=0,raf=0,k=1,k0=0;
+  const load=()=>data||(data=new Promise(res=>{const s=document.createElement("script");s.src=R.data;s.onload=()=>{atlas=new Image();atlas.onload=()=>res();atlas.src=R.atlas};document.head.append(s)}));
+  const size=()=>{const b=room.getBoundingClientRect(),q=Math.min(2,devicePixelRatio||1);cv.width=sh.width=Math.round(b.width*q);cv.height=sh.height=Math.round(b.height*q);k=cv.width/R.w;done=big=0};
+  const put=(s,f)=>{const Z=ROSES.size,C=ROSES.cols,n=Z*s[3]*f*k,sx=(s[2]%C)*Z,sy=(s[2]/C|0)*Z,x=s[0]*k-n/2,y=s[1]*k-n/2;g.drawImage(atlas,sx,sy,Z,Z,x,y,n,n);if(f==1)gs.drawImage(atlas,sx,sy,Z,Z,x,y,n,n)};
+  const frame=()=>{raf=0;if(st.hidden)return;const t=(performance.now()-t0)/1000-R.after,S=ROSES.stamps;
+    while(done<S.length&&S[done][4]<=t)put(S[done++],.55);
+    while(big<S.length&&S[big][4]+.5<=t)put(S[big++],1);
+    if(big<S.length)raf=requestAnimationFrame(frame)};
+  window.rosesGo=()=>{if(st.hidden||raf)return;load().then(()=>{if(t0==null)t0=performance.now();if(!k0){k0=1;size()}if(!raf)raf=requestAnimationFrame(frame)})};
+  addEventListener("resize",()=>{if(!atlas)return;cancelAnimationFrame(raf);raf=0;size();rosesGo()})}
 route();
 }
 </script>

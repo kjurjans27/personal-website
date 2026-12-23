@@ -462,11 +462,15 @@ def main():
     js = lambda v: json.dumps(v, ensure_ascii=False).replace("<", "\\u003c")
     # The studio homepage, in the preview only for now: her paintings hung on the walls of a studio built from her own photos
     studio, sd = "", {}
-    if PREVIEW and (ROOT / "assets/studio-room.webp").exists():
-        S = load("studio")
+    S = load("studio") if PREVIEW else {}
+    room = S.get("room") or "studio-room"
+    if PREVIEW and (ROOT / f"assets/{room}.webp").exists():
+        rw, rh = S.get("size") or [2400, 1350]
+        cl, cr = S.get("column") or [36.25, 45.1]
         (OUT / "assets").mkdir(exist_ok=True)
-        for f in ("studio-room.webp", "studio-room-s.webp"):
-            shutil.copy(ROOT / "assets" / f, OUT / "assets" / f)
+        for f in (ROOT / "assets").iterdir():
+            if f.name.startswith(room) or f.name.startswith("roses") or f.name.startswith("front"):
+                shutil.copy(f, OUT / "assets" / f.name)
         hang = ""
         for h in S.get("hang") or []:
             got = byimg.get(str(h.get("image") or "").split("?")[0])
@@ -475,13 +479,25 @@ def main():
             i, pic, title = got
             hang += (f'<a class="hang" href="#{i}" aria-label="Enlarge {title}" style="left:{num(h.get("x"))}%;top:{num(h.get("y"))}%;width:{num(h.get("w"))}%;aspect-ratio:{pic["w"]}/{pic["h"]}">'
                      f'{img(pic, title, "(max-width:640px) 50vw, 25vw", True)}</a>')
-        top = "".join(f'<a class="hue" href="#{k}" style="left:{x}%;--y:{y}%">{t}</a>' for k, t, x, y in (("paintings", "PAINTINGS", 48.3, 0), ("cv", "CV", 65.4, 0), ("contact", "CONTACT", 56.4, 3.6)) if k != "cv" or cvh)
         menu = nav.replace('<a class="onlyphone" href="#about">ABOUT</a>', "")
-        studio = (f'<div id="studio" hidden><div class="room"><picture><source media="(max-width:640px)" srcset="assets/studio-room-s.webp"><img class="wall" src="assets/studio-room.webp" alt="" width="2400" height="1350"></picture>{hang}'
-                  f'<nav class="st-top" aria-label="Main">{top}</nav><nav class="st-list links" aria-label="Menu"><a href="#paintings">PAINTINGS</a>{menu}</nav></div>'
-                  f'<div class="st-text"><h1>{name}</h1><div class="rich">{body}</div></div></div>')
-        sd = {"grow": [byimg[g][0] for g in S.get("grow") or [] if g in byimg], "after": num(S.get("grow_after")) or 30}
-    strip = '<div id="strip">Preview only <a href="#studio">Studio homepage</a><a href="#paintings">Website</a><a href="#colours">Your colour options</a></div>' if PREVIEW else ""
+        ro = S.get("roses") or {}
+        front = ""
+        if ro.get("front"):
+            fr = ro["front"]
+            front = f'<img class="front" src="{fr["src"]}" alt="" style="left:{fr["x"]/rw*100:.3f}%;top:{fr["y"]/rh*100:.3f}%;width:{fr["w"]/rw*100:.3f}%">'
+        grow = f'<canvas class="rose-shade" aria-hidden="true"></canvas><canvas class="roses" aria-hidden="true"></canvas>{front}' if ro else ""
+        small = f'<source media="(max-width:640px)" srcset="assets/{room}-s.webp">' if (ROOT / f"assets/{room}-s.webp").exists() else ""
+        if S.get("menu") == "list":
+            navs, inner = "", f'<nav class="st-menu links" aria-label="Menu"><a href="#paintings">PAINTINGS</a>{menu}</nav>'
+        else:
+            top = "".join(f'<a class="hue" href="#{k}" style="left:{x}%;--y:{y}%">{t}</a>' for k, t, x, y in (("paintings", "PAINTINGS", 48.3, 0), ("cv", "CV", 65.4, 0), ("contact", "CONTACT", 56.4, 3.6)) if k != "cv" or cvh)
+            navs, inner = f'<nav class="st-top" aria-label="Main">{top}</nav><nav class="st-list links" aria-label="Menu"><a href="#paintings">PAINTINGS</a>{menu}</nav>', ""
+        studio = (f'<div id="studio" hidden style="--ar:{rw}/{rh};--k:{rh/rw:.5f};--cl:{cl/100:.4f};--cr:{cr/100:.4f}"><div class="room"><picture>{small}<img class="wall" src="assets/{room}.webp" alt="" width="{rw}" height="{rh}"></picture>{hang}{grow}'
+                  f'{navs}</div>'
+                  f'<div class="st-text"><h1>{name}</h1><div class="rich">{body}</div>{inner}</div></div>')
+        sd = {"on": True, "grow": [byimg[g][0] for g in S.get("grow") or [] if g in byimg], "after": num(S.get("grow_after")) or 30,
+              "roses": {"after": num(ro.get("after")) or 10, "atlas": ro.get("atlas"), "data": ro.get("data"), "w": rw} if ro else None}
+    strip = '<div id="strip">Preview only <a href="#studio">Installation homepage</a><a href="#paintings">Website</a><a href="#colours">Your colour options</a></div>' if PREVIEW else ""
     page = (ROOT / "template.html").read_text("utf-8")
     for k, v in {
         "NAME": name, "DESC": esc(st.get("description")), "NAV": nav, "ABOUT": body, "CV": cvh,
