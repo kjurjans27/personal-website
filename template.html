@@ -545,10 +545,10 @@ if(D.studio?.roses){const R=D.studio.roses,st=$("#studio"),room=$("#studio .room
   let data,atlas,t0=null,done=0,big=0,raf=0,k=1,k0=0;
   const load=()=>data||(data=new Promise(res=>{const s=document.createElement("script");s.src=R.data;s.onload=()=>{atlas=new Image();atlas.onload=()=>res();atlas.src=R.atlas};document.head.append(s)}));
   const size=()=>{const b=room.getBoundingClientRect(),q=Math.min(2,devicePixelRatio||1);cv.width=sh.width=Math.round(b.width*q);cv.height=sh.height=Math.round(b.height*q);k=cv.width/R.w;done=big=0};
-  const put=s=>{const Z=ROSES.size,C=ROSES.cols,n=Z*s[3]*k,sx=(s[2]%C)*Z,sy=(s[2]/C|0)*Z,x=s[0]*k-n/2,y=s[1]*k-n/2;g.drawImage(atlas,sx,sy,Z,Z,x,y,n,n);if(s[2]<ROSES.n)gs.drawImage(atlas,sx,sy,Z,Z,x,y,n,n)};
+  const put=s=>{const Z=ROSES.size,C=ROSES.cols,n=Z*s[3]/1000*k,sx=(s[2]%C)*Z,sy=(s[2]/C|0)*Z,x=s[0]*k-n/2,y=s[1]*k-n/2;g.drawImage(atlas,sx,sy,Z,Z,x,y,n,n);if(s[2]<ROSES.n*3)gs.drawImage(atlas,sx,sy,Z,Z,x,y,n,n)};
   // held frames, a few a second, like stop-motion: each step sets down the roses that have arrived since the last
   let next=0;const frame=now=>{raf=0;if(st.hidden)return;const S=ROSES.stamps;
-    if(now>=next){next=now+130+Math.random()*60;const t=(now-t0)/1000-R.after;while(done<S.length&&S[done][4]<=t)put(S[done++])}
+    if(now>=next){next=now+(Math.random()<.06?450+Math.random()*600:100+Math.random()*170);const t=(now-t0)/100;while(done<S.length&&S[done][4]<=t)put(S[done++])}
     if(done<S.length)raf=requestAnimationFrame(frame)};
   window.rosesGo=()=>{if(st.hidden||raf)return;load().then(()=>{if(t0==null)t0=performance.now();if(!k0){k0=1;size()}if(!raf)raf=requestAnimationFrame(frame)})};
   addEventListener("resize",()=>{if(!atlas)return;cancelAnimationFrame(raf);raf=0;size();rosesGo()})}

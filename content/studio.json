@@ -16,12 +16,21 @@
     "after": 10,
     "atlas": "assets/roses.png",
     "data": "assets/roses-installation.js",
-    "front": {
-      "src": "assets/front-pillar.webp",
-      "x": 2295,
-      "y": 0,
-      "w": 185,
-      "h": 1158
-    }
+    "front": [
+      {
+        "src": "assets/front-pillar.webp",
+        "x": 2295,
+        "y": 0,
+        "w": 185,
+        "h": 1158
+      },
+      {
+        "src": "assets/front-pillar-left.webp",
+        "x": 544,
+        "y": 0,
+        "w": 270,
+        "h": 1176
+      }
+    ]
   }
 }

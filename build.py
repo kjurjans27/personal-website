@@ -482,9 +482,9 @@ def main():
         menu = nav.replace('<a class="onlyphone" href="#about">ABOUT</a>', "")
         ro = S.get("roses") or {}
         front = ""
-        if ro.get("front"):
-            fr = ro["front"]
-            front = f'<img class="front" src="{fr["src"]}" alt="" style="left:{fr["x"]/rw*100:.3f}%;top:{fr["y"]/rh*100:.3f}%;width:{fr["w"]/rw*100:.3f}%">'
+        fronts = ro.get("front") or []
+        for fr in (fronts if isinstance(fronts, list) else [fronts]):
+            front += f'<img class="front" src="{fr["src"]}" alt="" style="left:{fr["x"]/rw*100:.3f}%;top:{fr["y"]/rh*100:.3f}%;width:{fr["w"]/rw*100:.3f}%">'
         grow = f'<canvas class="rose-shade" aria-hidden="true"></canvas><canvas class="roses" aria-hidden="true"></canvas>{front}' if ro else ""
         small = f'<source media="(max-width:640px)" srcset="assets/{room}-s.webp">' if (ROOT / f"assets/{room}-s.webp").exists() else ""
         if S.get("menu") == "list":
