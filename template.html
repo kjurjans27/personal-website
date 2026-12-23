@@ -137,7 +137,7 @@ form button:disabled{opacity:.5}.bot{position:absolute;left:-9999px}
 .st-list{left:5.6%;top:70.5%;display:grid;justify-items:start}.st-list a{padding:1px 0}
 .st-text{position:absolute;left:max(24px,1.9vw);top:max(26px,4.2vh);width:calc(var(--cl)*var(--RW) - var(--cx) - max(24px,1.9vw) - 30px);max-width:560px}
 #studio .st-menu{display:grid;justify-items:start;margin-top:max(48px,7vh)}.st-menu a{font-size:var(--f-menu);text-decoration:none;padding:1px 0}.st-menu a:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
-#studio .roses,#studio .rose-shade{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#studio .rose-shade{filter:brightness(0) blur(4px);opacity:.24;transform:translate(.16%,.42%)}#studio .front{position:absolute;pointer-events:none}
+#studio .roses,#studio .rose-shade{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#studio .rose-shade{opacity:.3}#studio .front{position:absolute;pointer-events:none}
 .st-text h1{margin-bottom:16px;font-size:calc(var(--f-head)*1.3)}.st-text .rich{font-size:var(--f-text);line-height:1.3}
 #st-keep{position:fixed;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
 body:has(#studio:not([hidden])){overflow:hidden}
@@ -545,10 +545,10 @@ if(D.studio?.roses){const R=D.studio.roses,st=$("#studio"),room=$("#studio .room
   let data,atlas,t0=null,done=0,big=0,raf=0,k=1,k0=0;
   const load=()=>data||(data=new Promise(res=>{const s=document.createElement("script");s.src=R.data;s.onload=()=>{atlas=new Image();atlas.onload=()=>res();atlas.src=R.atlas};document.head.append(s)}));
   const size=()=>{const b=room.getBoundingClientRect(),q=Math.min(2,devicePixelRatio||1);cv.width=sh.width=Math.round(b.width*q);cv.height=sh.height=Math.round(b.height*q);k=cv.width/R.w;done=big=0};
-  const put=s=>{const Z=ROSES.size,C=ROSES.cols,n=Z*s[3]/1000*k,sx=(s[2]%C)*Z,sy=(s[2]/C|0)*Z,x=s[0]*k-n/2,y=s[1]*k-n/2;g.drawImage(atlas,sx,sy,Z,Z,x,y,n,n);if(s[2]<ROSES.n*3)gs.drawImage(atlas,sx,sy,Z,Z,x,y,n,n)};
-  // held frames, a few a second, like stop-motion: each step sets down the roses that have arrived since the last
-  let next=0;const frame=now=>{raf=0;if(st.hidden)return;const S=ROSES.stamps;
-    if(now>=next){next=now+(Math.random()<.06?450+Math.random()*600:100+Math.random()*170);const t=(now-t0)/100;while(done<S.length&&S[done][4]<=t)put(S[done++])}
+  const put=s=>{const Z=ROSES.size,C=ROSES.cols,n=Z*s[3]/1000*k,sx=(s[2]%C)*Z,sy=(s[2]/C|0)*Z,x=s[0]*k-n/2,y=s[1]*k-n/2;if(s.length>5){const m=n*1.5,b=ROSES.shadow;gs.drawImage(atlas,(b%C)*Z,(b/C|0)*Z,Z,Z,(s[0]+s[5])*k-m/2,(s[1]+s[6])*k-m/2,m,m)}g.drawImage(atlas,sx,sy,Z,Z,x,y,n,n)};
+  // the frames of the stop-motion are set in the data: each one lays down the roses that belong to it
+  const frame=now=>{raf=0;if(st.hidden)return;const S=ROSES.stamps;
+    const t=(now-t0)/10;while(done<S.length&&S[done][4]<=t)put(S[done++])
     if(done<S.length)raf=requestAnimationFrame(frame)};
   window.rosesGo=()=>{if(st.hidden||raf)return;load().then(()=>{if(t0==null)t0=performance.now();if(!k0){k0=1;size()}if(!raf)raf=requestAnimationFrame(frame)})};
   addEventListener("resize",()=>{if(!atlas)return;cancelAnimationFrame(raf);raf=0;size();rosesGo()})}
