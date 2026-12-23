@@ -1,11 +1,27 @@
 {
   "_about": "Preview only: the installation homepage. The photo of the installation with the column pasted in as a divider. After 'after' seconds the paper roses climb the walls; the pillar on the right stands in front of them.",
   "room": "installation-room",
-  "size": [2560, 1440],
-  "column": [22.34, 32.77],
+  "size": [
+    2560,
+    1440
+  ],
+  "column": [
+    21.27,
+    31.8
+  ],
   "menu": "list",
   "hang": [],
   "grow": [],
-  "roses": {"after": 10, "atlas": "assets/roses.png", "data": "assets/roses-installation.js",
-            "front": {"src": "assets/front-pillar.webp", "x": 2291, "y": 0, "w": 191, "h": 1150}}
+  "roses": {
+    "after": 10,
+    "atlas": "assets/roses.png",
+    "data": "assets/roses-installation.js",
+    "front": {
+      "src": "assets/front-pillar.webp",
+      "x": 2295,
+      "y": 0,
+      "w": 185,
+      "h": 1158
+    }
+  }
 }
